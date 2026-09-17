@@ -4,7 +4,7 @@ Owner-approved structural work; visual styling follows collaboratively in a late
 
 ## Navigation
 
-Three tabs: **Lockbox**, **People**, **Settings**. Companion-only use must not require Screen Time authorization. Diagnostics and developer controls do not appear in the ordinary Lockbox flow; Developer remains a visible, bottom-most Settings section during testing.
+Exactly three tabs: **Lockbox**, **People**, **Settings**. Insights is a prominent entry in the Lockbox tab (not a fourth tab), and remains a read-only local report surface. Companion-only use must not require Screen Time authorization. Diagnostics and developer controls do not appear in the ordinary Lockbox flow; Developer remains a visible, bottom-most Settings section during testing.
 
 ## Lockbox tab
 
@@ -35,7 +35,7 @@ Explain trusted-person recovery and permit only honest currently available setup
 
 ## Presentation boundary
 
-Use native semantic structure and accessibility, but no final palette, illustration, typography system or decorative visual direction yet. Preserve system light/dark behavior. Layout language supports both nighttime rest and daytime focus; do not make the entire product intrinsically nocturnal.
+Use native semantic structure and accessibility, including Dynamic Type and VoiceOver labels. Midnight Original is the selected production direction: the app and report surface are always dark. Layout language supports both nighttime rest and daytime focus; this does not authorize adaptive/light production styling. No heatmap, protected-period inference or raw usage export is implied by the Insights entry.
 
 ## Delivery
 

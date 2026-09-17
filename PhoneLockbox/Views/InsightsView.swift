@@ -7,6 +7,8 @@ struct InsightsView: View {
     @State private var period: InsightsPeriod = .today
     @State private var authorizationStatus: AuthorizationStatus = .notDetermined
     @State private var isRefreshingAuthorization = true
+    @State private var reportRevision = 0
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         LockboxScrollView {
@@ -30,6 +32,7 @@ struct InsightsView: View {
                     DeviceActivityReport.Context(reportContext),
                     filter: reportFilter
                 )
+                .id(reportRevision)
                 .frame(minHeight: 380)
                 .clipShape(RoundedRectangle(cornerRadius: LockboxTheme.cornerRadius, style: .continuous))
                 .accessibilityElement(children: .contain)
@@ -48,8 +51,24 @@ struct InsightsView: View {
             }
         }
         .task { refreshAuthorization() }
-        .onChange(of: period) { _, _ in refreshAuthorization() }
+        .onChange(of: period) { _, _ in refreshReport() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { refreshReport() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Self.calendarDayChanged)) { _ in
+            refreshReport()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Self.timeZoneChanged)) { _ in
+            refreshReport()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Self.calendarChanged)) { _ in
+            refreshReport()
+        }
     }
+
+    private static let calendarDayChanged = Notification.Name("NSCalendarDayChangedNotification")
+    private static let timeZoneChanged = Notification.Name("NSSystemTimeZoneDidChangeNotification")
+    private static let calendarChanged = Notification.Name("NSCurrentLocaleDidChangeNotification")
 
     private var hasReportAuthorization: Bool {
         if #available(iOS 26.4, *), authorizationStatus == .approvedWithDataAccess {
@@ -66,18 +85,16 @@ struct InsightsView: View {
     }
 
     private var reportFilter: DeviceActivityFilter {
-        let calendar = Calendar.autoupdatingCurrent
-        let now = Date()
-        let startOfToday = calendar.startOfDay(for: now)
-        let start: Date
+        var calendar = Calendar.autoupdatingCurrent
+        calendar.locale = .autoupdatingCurrent
+        calendar.timeZone = .autoupdatingCurrent
+        let window = InsightsFilterWindowBuilder.window(for: period, now: Date(), calendar: calendar)
         let segment: DeviceActivityFilter.SegmentInterval
-        switch period {
-        case .today:
-            start = startOfToday
-            segment = .hourly(during: DateInterval(start: startOfToday, end: now))
-        case .sevenDays:
-            start = calendar.date(byAdding: .day, value: -6, to: startOfToday) ?? startOfToday
-            segment = .daily(during: DateInterval(start: start, end: now))
+        switch window.segment {
+        case .hourly:
+            segment = .hourly(during: window.interval)
+        case .daily:
+            segment = .daily(during: window.interval)
         }
         return DeviceActivityFilter(segment: segment, devices: .all)
     }
@@ -131,6 +148,11 @@ struct InsightsView: View {
         isRefreshingAuthorization = true
         authorizationStatus = AuthorizationCenter.shared.authorizationStatus
         isRefreshingAuthorization = false
+    }
+
+    private func refreshReport() {
+        refreshAuthorization()
+        reportRevision &+= 1
     }
 }
 

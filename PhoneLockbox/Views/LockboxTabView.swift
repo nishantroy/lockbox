@@ -129,6 +129,33 @@ struct UnlockedLockboxView: View {
             TonightCard(coordinator: coordinator)
 
             LockboxCard {
+                NavigationLink {
+                    InsightsView()
+                } label: {
+                    HStack(alignment: .center, spacing: 12) {
+                        LockboxIconBadge(systemImage: "chart.bar.xaxis", color: LockboxTheme.accent)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Insights")
+                                .font(.headline)
+                            Text("Review the private Screen Time data Apple makes available.")
+                                .font(.subheadline)
+                                .foregroundStyle(LockboxTheme.secondary)
+                                .multilineTextAlignment(.leading)
+                        }
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(LockboxTheme.secondary)
+                            .accessibilityHidden(true)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens local Screen Time insights")
+            }
+
+            LockboxCard {
                 VStack(alignment: .leading, spacing: 15) {
                     LockboxSectionLabel("Your rhythm", systemImage: "waveform.path.ecg")
                     LockboxValueRow(label: "Mode", value: coordinator.savedModeTitle)

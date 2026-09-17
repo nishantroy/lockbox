@@ -61,6 +61,48 @@ public struct InsightsSnapshot: Equatable, Sendable {
     public static let empty = InsightsSnapshot(totalDuration: 0)
 }
 
+public struct InsightsFilterWindow: Equatable, Sendable {
+    public let interval: DateInterval
+    public let segment: InsightsSegmentInterval
+
+    public init(interval: DateInterval, segment: InsightsSegmentInterval) {
+        self.interval = interval
+        self.segment = segment
+    }
+}
+
+public enum InsightsSegmentInterval: Equatable, Sendable {
+    case hourly
+    case daily
+}
+
+/// Builds report boundaries from civil calendar dates rather than elapsed-hour
+/// arithmetic. Callers provide the clock and calendar so DST and timezone
+/// behavior can be tested without depending on the device clock.
+public enum InsightsFilterWindowBuilder {
+    public static func window(
+        for period: InsightsPeriod,
+        now: Date,
+        calendar: Calendar
+    ) -> InsightsFilterWindow {
+        let startOfToday = calendar.startOfDay(for: now)
+        let start: Date
+        let segment: InsightsSegmentInterval
+        switch period {
+        case .today:
+            start = startOfToday
+            segment = .hourly
+        case .sevenDays:
+            start = calendar.date(byAdding: .day, value: -6, to: startOfToday) ?? startOfToday
+            segment = .daily
+        }
+        return InsightsFilterWindow(
+            interval: DateInterval(start: start, end: max(start, now)),
+            segment: segment
+        )
+    }
+}
+
 public enum InsightsFormatter {
     /// Compact, deterministic duration text for cards and tests.
     public static func duration(_ interval: TimeInterval) -> String {
@@ -81,6 +123,21 @@ public enum InsightsFormatter {
         items.sorted {
             if $0.duration == $1.duration { return $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             return $0.duration > $1.duration
+        }
+    }
+
+    /// Keeps distinct transient report rows distinguishable when Apple gives
+    /// two items the same localized display name. The suffix is presentation
+    /// text only; no token or identifier enters the model.
+    public static func disambiguated(_ items: [InsightsUsageItem]) -> [InsightsUsageItem] {
+        let counts = Dictionary(grouping: items.indices, by: { items[$0].name })
+            .mapValues(\.count)
+        var occurrences: [String: Int] = [:]
+        return items.map { item in
+            guard counts[item.name, default: 0] > 1 else { return item }
+            let occurrence = occurrences[item.name, default: 0] + 1
+            occurrences[item.name] = occurrence
+            return InsightsUsageItem(name: "\(item.name) (\(occurrence))", duration: item.duration)
         }
     }
 }

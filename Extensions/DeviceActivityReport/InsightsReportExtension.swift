@@ -1,5 +1,6 @@
 import DeviceActivity
 import InsightsKit
+import ManagedSettings
 import SwiftUI
 
 @main
@@ -22,10 +23,17 @@ private struct InsightsReportScene<Content: View>: @preconcurrency DeviceActivit
         representing data: DeviceActivityResults<DeviceActivityData>
     ) async -> InsightsSnapshot {
         var totalDuration: TimeInterval = 0
-        var applicationDurations: [String: TimeInterval] = [:]
-        var categoryDurations: [String: TimeInterval] = [:]
+        var applicationDurations: [ManagedSettings.Application: TimeInterval] = [:]
+        var categoryDurations: [ManagedSettings.ActivityCategory: TimeInterval] = [:]
+        var applicationNames: [ManagedSettings.Application: String] = [:]
+        var categoryNames: [ManagedSettings.ActivityCategory: String] = [:]
         var segments: [InsightsTimeSegment] = []
+        var calendar = Calendar.autoupdatingCurrent
+        calendar.timeZone = .autoupdatingCurrent
         let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = .current
         formatter.dateFormat = context.rawValue == InsightsReportContext.sevenDays ? "EEE" : "ha"
 
         for await deviceData in data {
@@ -35,11 +43,13 @@ private struct InsightsReportScene<Content: View>: @preconcurrency DeviceActivit
                 segments.append(InsightsTimeSegment(label: segmentLabel, duration: segment.totalActivityDuration))
 
                 for await category in segment.categories {
-                    let categoryName = category.category.localizedDisplayName ?? "Category"
-                    categoryDurations[categoryName, default: 0] += category.totalActivityDuration
+                    let categoryIdentity = category.category
+                    categoryNames[categoryIdentity] = categoryIdentity.localizedDisplayName ?? "Category"
+                    categoryDurations[categoryIdentity, default: 0] += category.totalActivityDuration
                     for await application in category.applications {
-                        let applicationName = application.application.localizedDisplayName ?? "App"
-                        applicationDurations[applicationName, default: 0] += application.totalActivityDuration
+                        let applicationIdentity = application.application
+                        applicationNames[applicationIdentity] = applicationIdentity.localizedDisplayName ?? "App"
+                        applicationDurations[applicationIdentity, default: 0] += application.totalActivityDuration
                     }
                 }
             }
@@ -47,8 +57,12 @@ private struct InsightsReportScene<Content: View>: @preconcurrency DeviceActivit
 
         return InsightsSnapshot(
             totalDuration: totalDuration,
-            applications: InsightsFormatter.sorted(applicationDurations.map { InsightsUsageItem(name: $0.key, duration: $0.value) }),
-            categories: InsightsFormatter.sorted(categoryDurations.map { InsightsUsageItem(name: $0.key, duration: $0.value) }),
+            applications: InsightsFormatter.disambiguated(InsightsFormatter.sorted(applicationDurations.map {
+                InsightsUsageItem(name: applicationNames[$0.key] ?? "App", duration: $0.value)
+            })),
+            categories: InsightsFormatter.disambiguated(InsightsFormatter.sorted(categoryDurations.map {
+                InsightsUsageItem(name: categoryNames[$0.key] ?? "Category", duration: $0.value)
+            })),
             segments: segments
         )
     }
@@ -61,13 +75,15 @@ private struct InsightsReportView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(InsightsFormatter.duration(snapshot.totalDuration))
-                    .font(.system(size: 32, weight: .semibold, design: .rounded))
+                    .font(.largeTitle.weight(.semibold))
                     .foregroundStyle(.white)
+                    .accessibilityAddTraits(.isHeader)
                     .accessibilityLabel("Total screen time \(InsightsFormatter.duration(snapshot.totalDuration))")
 
                 Text("Screen Time reported by Apple")
                     .font(.subheadline)
                     .foregroundStyle(Color.white.opacity(0.7))
+                    .accessibilityElement(children: .combine)
 
                 if snapshot.totalDuration == 0 {
                     Text("No Screen Time data is available for this period.")
@@ -98,10 +114,10 @@ private struct InsightsReportList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title.uppercased())
+            Text(title)
                 .font(.caption.weight(.bold))
-                .tracking(1.1)
                 .foregroundStyle(Color(red: 0.76, green: 0.69, blue: 0.98))
+                .accessibilityAddTraits(.isHeader)
             ForEach(Array(items.prefix(8)), id: \.name) { item in
                 HStack {
                     Text(item.name)
@@ -110,7 +126,9 @@ private struct InsightsReportList: View {
                     Text(InsightsFormatter.duration(item.duration))
                         .foregroundStyle(Color.white.opacity(0.7))
                 }
-                .font(.subheadline)
+                .font(.body)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(item.name), \(InsightsFormatter.duration(item.duration))")
             }
         }
         .padding(16)
