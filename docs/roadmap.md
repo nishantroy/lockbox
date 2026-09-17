@@ -102,9 +102,9 @@ The following phases are deliberately ordered. Each is a feasibility or bounded 
 
 #### R7.1 DeviceActivityReport / Screen Time Insights feasibility spike — first
 
-Before building any usage surface, verify the supported `DeviceActivityReport`/Screen Time APIs on the target OS and device. Explore a local-only report for **Today** and **7 days** with top apps/categories, time inside versus outside protected periods, and a by-hour/day heatmap only if the API supports it. Pickups and notifications appear only if the platform exposes them through the supported report APIs.
+**Source candidate (2026-09-16):** the app now contains an opt-in-to-authorization, local-only Insights tab with **Today** and **7 days** `DeviceActivityReport` contexts and filters, plus a native report extension. The extension renders only Apple-delivered total duration, localized app/category labels and duration, and returned time segments. It does not export or persist raw usage, tokens, identifiers, pickups or notifications, and it has no enforcement/session dependency. Static simulator previews and honest unavailable/no-data states are included. See [Insights feasibility evidence](insights-feasibility.md).
 
-Treat report extensions as privacy boundaries: do not assume raw usage export, arbitrary bundle identifiers, server upload or a general-purpose usage database. Document report-extension data availability, rendering limits, retention and any inability to export raw data. This spike does not block enforcement, scheduling or the R4 trial.
+The source candidate is not device evidence. Before calling this gate complete, verify the supported report APIs, authorization/data availability, rendering limits, retention and labels on the target OS and device. Time inside versus outside protected periods and any heatmap remain deferred until a supported report value and privacy review establish them; no unsupported metric is inferred.
 
 **Gate:** written feasibility evidence and privacy review; useful local rendering without unsupported raw-data claims; no analytics SDK, telemetry or sharing by default; VoiceOver/Dynamic Type review; and a clear fallback when a metric is unavailable.
 

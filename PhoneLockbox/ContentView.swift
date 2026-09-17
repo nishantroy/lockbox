@@ -12,6 +12,13 @@ struct ContentView: View {
                 Label("Lockbox", systemImage: "lock.shield")
             }
 
+            NavigationStack {
+                InsightsView()
+            }
+            .tabItem {
+                Label("Insights", systemImage: "chart.bar.xaxis")
+            }
+
             // This tab intentionally has no authorization gate. A companion
             // user can read the recovery explanation without Screen Time.
             NavigationStack {
