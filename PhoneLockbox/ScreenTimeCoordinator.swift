@@ -59,6 +59,26 @@ final class ScreenTimeCoordinator: ObservableObject {
     /// A parsed quick action is only a request to present existing UI. It is
     /// consumed by the Lockbox tab and never represents an applied policy.
     @Published private(set) var pendingQuickAction: PendingQuickAction?
+    /// Review P1: set once by `ContentView` to switch to the Lockbox tab
+    /// and clear any stale recovery path. Called synchronously, inside
+    /// `processPendingQuickActionRoute`'s `present` callback, strictly
+    /// *before* `pendingQuickAction` is assigned (and therefore before
+    /// `objectWillChange` fires for it) — never reactively from an
+    /// `onChange` keyed to the same publish. That ordering is what this
+    /// exists to guarantee: a sibling `onChange(of: pendingQuickAction)` in
+    /// `LockboxTabView` consumes the new value by appending `.recovery` to
+    /// the nav path, and SwiftUI does not define which of two `onChange`
+    /// handlers observing the same change runs first — so a *reactive*
+    /// reset in `ContentView` could run after `LockboxTabView`'s and pop
+    /// the just-appended destination (or clear a path whose append hasn't
+    /// happened yet, leaving it to land on top of a tab ContentView is
+    /// about to leave). Firing before the publish removes the ordering
+    /// question entirely. This single closure, invoked from one place
+    /// inside the coordinator, is what reaches *every* path that can
+    /// present a route — `.task`, scene activation, `onOpenURL`, and the
+    /// delivery broker's own lease-deadline retry timer re-entering
+    /// `present` on its own with no `ContentView` call in between.
+    var onWillPresentQuickAction: (() -> Void)?
     @Published private(set) var pendingWindDownNotificationCount = 0
     @Published private(set) var windDownAuthorizationStatus = "Not requested"
     @Published private(set) var safetyAssistantAcknowledgements = SafetyAssistantAcknowledgements()
@@ -170,8 +190,259 @@ final class ScreenTimeCoordinator: ObservableObject {
         RuntimeLockPresentation.activeTitle(for: enforcementSessions(at: currentDate()))
     }
 
+    var activeLockDisplay: RuntimeActiveLockDisplay? {
+        RuntimeActiveLockDisplay.display(for: enforcementSessions(at: currentDate()))
+    }
+
     var activeLockOriginSummary: String {
         RuntimeLockPresentation.originSummary(for: enforcementSessions(at: currentDate()))
+    }
+
+    /// Read-only identity for the trusted-person companion prototype (R5,
+    /// Slice B1). It never mutates coordinator state and is `nil` unless
+    /// there is exactly one active enforcement session, since a companion
+    /// "ask to end early" request targets one exact current session only.
+    /// `activeSetID` is a stable digest of the session's restricted-app
+    /// selection so a later approval binds to the set that was actually
+    /// active, not merely to a session identifier.
+    var companionActiveSessionIdentity: (sessionID: String, activeSetID: String, start: Date, end: Date)? {
+        let sessions = enforcementSessions(at: currentDate())
+        guard sessions.count == 1, let session = sessions.first else { return nil }
+        return (session.id.uuidString, Self.companionActiveSetID(for: sessions), session.start, session.end)
+    }
+
+    /// Derived from session **identity only** — never from
+    /// `RuntimeSession.policy.selectionData` (the restricted app/category
+    /// selection). A companion request must not be able to fingerprint which
+    /// apps are blocked, even indirectly through a hash.
+    ///
+    /// R5 Slice B2c: delegates to the pure `RuntimeActiveSet.id(for:)` in
+    /// `Shared/RuntimeFriendRelease.swift`, which must stay byte-identical to
+    /// (and now is the single source of truth for) this algorithm.
+    static func companionActiveSetID(for sessions: [RuntimeSession]) -> String {
+        RuntimeActiveSet.id(for: sessions.map(\.id))
+    }
+
+    // MARK: R5 Slice B2c — friend-release wiring
+    //
+    // CompanionKit stays app-only: every value crossing this boundary is a
+    // plain String/UUID/Date (RuntimeFriendReleaseIntent, RuntimeFriendRelease
+    // outcomes), never a CompanionKit type. `CompanionCoordinator` builds and
+    // verifies the signed `Approval`/`use` round trip; this coordinator only
+    // ever records/applies/abandons the durable intent under the shared
+    // transaction lock, using its own injected clock.
+
+    /// The per-session state the People tab needs under the developer gate.
+    /// Computed fresh from the document on every call, never cached. This is
+    /// a coarse, UI-facing read: the authoritative recheck happens inside
+    /// `RuntimeLifecycle.prepareFriendRelease`/`applyFriendRelease` at the
+    /// moment of an actual attempt.
+    enum FriendReleaseSessionState: Equatable {
+        /// The session is still active/recoveryPending and not already
+        /// targeted by a pending intent — "End lock now" may be offered.
+        case eligible
+        /// A friend-release intent for this exact session is durably pending
+        /// (prepared but not yet applied, or interrupted mid-flight).
+        case finishing
+        /// A released marker exists for this session with cause
+        /// `.friendApproval` — the approval was actually used to end it.
+        case usedToEnd
+        /// The session ended some other way (natural end, recovery,
+        /// developer unlock), or the session ID is unknown entirely.
+        case alreadyEnded
+    }
+
+    /// The durable friend-release intent awaiting a verified `use`, if any.
+    /// Read-only; `nil` when nothing is pending. Used by `CompanionCoordinator`
+    /// to drive the foreground replay (retry `use` with the same `useID`, then
+    /// continue to apply) without ever starting a new release automatically.
+    var pendingFriendReleaseIntent: RuntimeFriendReleaseIntent? { document.pendingFriendRelease }
+
+    func friendReleaseSessionState(sessionID: String) -> FriendReleaseSessionState {
+        guard let uuid = UUID(uuidString: sessionID) else { return .alreadyEnded }
+        if let pending = document.pendingFriendRelease, pending.sessionID == uuid {
+            return .finishing
+        }
+        if let released = document.releasedOccurrences.first(where: { $0.sessionID == uuid }) {
+            return released.cause == .friendApproval ? .usedToEnd : .alreadyEnded
+        }
+        // R5 Slice B2c review (P2-6): matches `prepareFriendRelease`'s own
+        // eligibility check exactly — the live enforcement set, not merely
+        // `isEffective`. A manual session that is `isEffective` but not yet
+        // `manualRegistrationActive` is not actually enforcing and must not
+        // read as eligible here either.
+        let now = currentDate()
+        let enforcementIDs = Set(RuntimeSessionDecision.enforcementSessions(in: document, at: now).map(\.id))
+        if enforcementIDs.contains(uuid) {
+            return .eligible
+        }
+        return .alreadyEnded
+    }
+
+    /// The exact `useID` that released this session via a friend approval,
+    /// if any. `nil` when the session is not released-by-friend-approval
+    /// (not yet released, released by a different cause, or unknown).
+    /// Exposed so a caller can confirm a specific *request* — not just a
+    /// session — was the one that actually ended the lock, since several
+    /// requests could in principle target the same session but only one
+    /// `useID` ever actually releases it (R5 Slice B2c review, P2-6).
+    func friendReleaseUseID(forSessionID sessionID: String) -> String? {
+        guard let uuid = UUID(uuidString: sessionID) else { return nil }
+        guard let released = document.releasedOccurrences.first(where: { $0.sessionID == uuid }),
+              released.cause == .friendApproval else { return nil }
+        return released.friendUseID
+    }
+
+    /// The frozen absolute end of an exact session, for People tab
+    /// confirmation/status copy, regardless of how many sessions are
+    /// concurrently enforcing (unlike `companionActiveSessionIdentity`, which
+    /// is only populated for exactly one active session). `nil` when the
+    /// session is unknown to this document.
+    func sessionEnd(forSessionID sessionID: String) -> Date? {
+        guard let uuid = UUID(uuidString: sessionID) else { return nil }
+        return document.sessions.first(where: { $0.id == uuid })?.end
+    }
+
+    /// Persists a durable intent to release exactly one session once the
+    /// caller's relay `use` call is verified. Runs under the shared
+    /// transaction lock using this coordinator's injected clock, mirroring
+    /// every other lifecycle mutation here. Every failure path inside
+    /// `RuntimeLifecycle.prepareFriendRelease` is a calm `.noOp`, never a
+    /// throw; this method itself only throws for a local storage failure
+    /// (no App Group, lock busy), which is a different, non-relay failure
+    /// the caller must handle separately from a `.noOp` outcome.
+    func prepareFriendRelease(
+        sessionID: UUID,
+        activeSetID: String,
+        requestID: String,
+        approvalID: String,
+        useID: String,
+        approverIdentityID: String
+    ) throws -> RuntimeFriendRelease.PrepareOutcome {
+        let store = try requireStore()
+        var outcome: RuntimeFriendRelease.PrepareOutcome = .noOp(.alreadyEnded)
+        try store.withTransaction { context in
+            let now = currentDate()
+            let intent = RuntimeFriendReleaseIntent(
+                sessionID: sessionID,
+                activeSetID: activeSetID,
+                requestID: requestID,
+                approvalID: approvalID,
+                useID: useID,
+                approverIdentityID: approverIdentityID,
+                createdAt: now
+            )
+            outcome = RuntimeLifecycle.prepareFriendRelease(&context.document, intent: intent, at: now, calendar: Calendar.current)
+            try context.commit()
+        }
+        refreshDocument()
+        return outcome
+    }
+
+    /// Applies a previously prepared friend release once its `use` has been
+    /// verified. Mirrors `confirmRecovery`'s ordering exactly: set the policy
+    /// intent and record `.policyClearAttempted`, commit, `applyEffectivePolicy`,
+    /// clear the intent and record `.policyCleared`, commit — then stop only
+    /// the released session's own manual route generation and, exactly as
+    /// `confirmRecovery` does, activate and re-register a pending
+    /// configuration if the store is now idle. Every `.noOp` outcome is
+    /// terminal: the durable intent is already cleared inside
+    /// `RuntimeLifecycle.applyFriendRelease`, so this is never retried.
+    func applyFriendRelease(useID: String) throws -> RuntimeFriendRelease.ApplyOutcome {
+        let store = try requireStore()
+        var outcome: RuntimeFriendRelease.ApplyOutcome = .noOp(.noMatchingPendingIntent)
+        var manualRouteToStop: RuntimeManualRouteBinding?
+        var shouldRegisterPending = false
+        var shouldReconcileAfterNoOp = false
+        do {
+            try store.withTransaction { context in
+                let now = currentDate()
+                let result = RuntimeLifecycle.applyFriendRelease(&context.document, useID: useID, at: now, calendar: Calendar.current)
+                outcome = result
+                switch result {
+                case .noOp(let reason):
+                    if reason == .alreadyEnded { shouldReconcileAfterNoOp = true }
+                    try context.commit()
+                case .released(let sessionID, _, let effect):
+                    manualRouteToStop = effect.manualRouteToStop
+                    if RuntimeLifecycle.activatePendingConfigurationIfIdle(&context.document, at: now) {
+                        shouldRegisterPending = context.document.recurringEnabledIntent
+                    }
+                    // `effect.policyIntent` is already the correct post-release
+                    // decision (Shared/RuntimeFriendRelease.swift); it is used
+                    // directly rather than re-derived here.
+                    context.document.policyIntent = effect.policyIntent
+                    context.document.record(RuntimeDiagnostic(operation: .policyClearAttempted, observedAt: now, detail: "Friend-release persisted for session \(sessionID.uuidString), use \(useID), before reconciling this app's named policy."))
+                    try context.commit()
+                    try applyEffectivePolicy(context.document, at: now)
+                    context.document.policyIntent = nil
+                    context.document.record(RuntimeDiagnostic(operation: .policyCleared, observedAt: currentDate(), detail: "Friend-release applied for use \(useID); future occurrences remain configured."), succeeded: true)
+                    try context.commit()
+                }
+            }
+        } catch {
+            // R5 Slice B2c review (P1-2): mirrors `confirmRecovery`. A throw
+            // here (most likely `applyEffectivePolicy`, after the release
+            // itself was already durably committed by the first `commit()`
+            // above) must not leave this coordinator's in-memory `document`
+            // stale relative to what is actually on disk.
+            reconcileRuntime()
+            refreshDocument()
+            throw error
+        }
+        // R5 Slice B2c review (P1-2): a no-op because natural end (or
+        // another release) already won between prepare and apply can leave
+        // other reconciliation (OS registration, policy intent) out of sync
+        // with the newly-expired session; resync exactly as other natural-
+        // end-observing paths do.
+        if shouldReconcileAfterNoOp {
+            reconcileRuntime()
+        }
+        if let manualRouteToStop {
+            do {
+                try stopManualRouteIfOwned(store: store, expected: manualRouteToStop)
+            } catch {
+                // R5 Slice B2c review (P1-2): non-fatal. The release itself
+                // is already durably committed by this point; a failed OS
+                // manual-route stop only means monitoring cleanup needs a
+                // later reconciliation, and must never be reported as the
+                // release itself having failed.
+                try? store.transaction { document in
+                    document.record(RuntimeDiagnostic(operation: .registrationFailed, observedAt: currentDate(), detail: "Friend-release manual route stop failed after a committed release for use \(useID): \(error.localizedDescription)"), succeeded: false)
+                }
+            }
+        }
+        refreshDocument()
+        if case .released = outcome {
+            clearLastErrorAfterSuccessfulOperation()
+            scheduleLiveActivityReconciliation()
+            if shouldRegisterPending { registerConfiguredSchedule() }
+        }
+        return outcome
+    }
+
+    /// Clears a pending friend-release intent after a **definitive** relay
+    /// rejection (replay, expired, wrong target, unauthorized, …) only. An
+    /// `integrityFatal` classification must never call this — that case
+    /// keeps the intent pending and neither retries nor abandons it. A
+    /// `useID` that does not match the pending intent is a safe no-op.
+    @discardableResult
+    func abandonFriendRelease(useID: String) throws -> Bool {
+        let store = try requireStore()
+        var abandoned = false
+        try store.withTransaction { context in
+            abandoned = RuntimeLifecycle.abandonFriendRelease(&context.document, useID: useID)
+            try context.commit()
+        }
+        refreshDocument()
+        return abandoned
+    }
+
+    private func requireStore() throws -> SharedRuntimeStore {
+        guard let store else {
+            throw RuntimeValidationError.invalidConfiguration(storageError ?? RuntimeValidationError.appGroupUnavailable.localizedDescription)
+        }
+        return store
     }
 
     var nextScheduledStart: Date? {
@@ -249,13 +520,61 @@ final class ScreenTimeCoordinator: ObservableObject {
         return document.recoveryCommitment?.eligibleAt
     }
 
+    var hasPendingConfiguration: Bool { document.pendingConfiguration != nil }
+
+    /// The last saved values: a queued change if there is one, else the applied configuration.
+    var effectiveConfiguration: RuntimeConfiguration? { document.effectiveConfiguration }
+    var effectiveStartComponents: DateComponents {
+        DateComponents(hour: effectiveConfiguration?.start.hour ?? 22, minute: effectiveConfiguration?.start.minute ?? 0)
+    }
+    var effectiveEndComponents: DateComponents {
+        DateComponents(hour: effectiveConfiguration?.end.hour ?? 7, minute: effectiveConfiguration?.end.minute ?? 0)
+    }
+    /// True when the last saved mode and selection form a valid policy.
+    var effectiveSelectionIsValid: Bool {
+        guard let configuration = effectiveConfiguration else { return false }
+        return (try? RuntimePolicyPlan.make(mode: configuration.mode, selection: configuration.selectionSummary)) != nil
+    }
+
+    /// "Block · 11 selected" / "Allow only · 2 selected" for the applied configuration.
+    var savedRestrictionsSummary: String {
+        "\(document.configuration?.mode == .blockSelected ? "Block" : "Allow only") · \(savedSelectedItemCount) selected"
+    }
+
     var pendingChangesSummary: String? {
         guard let pending = document.pendingConfiguration else { return nil }
-        return "Pending after the current lock: \(pending.mode == .blockSelected ? "block selected" : "allow only selected"), \(pending.start.displayValue)–\(pending.end.displayValue)"
+        return "Queued for after this lock: \(pending.mode == .blockSelected ? "block" : "allow only") \(pending.selectionSummary.totalCount) selected, \(RuntimeBedtimeSummary.window(start: pending.start, end: pending.end))"
     }
 
     func manualLockProposedEnd(after duration: TimeInterval, at date: Date = Date()) -> Date? {
         RuntimeManualLockDecision.proposedEnd(after: duration, at: date)
+    }
+
+    /// True when the runtime will skip this saved occurrence (for example
+    /// bedtime that was started early and then released). Mirrors the
+    /// suppression check in the manual-lock transaction.
+    func isScheduledOccurrenceSuppressed(_ occurrence: RuntimeOccurrenceResolver.Occurrence) -> Bool {
+        RuntimeLifecycle.shouldSuppressScheduledOccurrence(
+            document,
+            start: occurrence.start,
+            end: occurrence.end,
+            calendar: Calendar.current
+        )
+    }
+
+    /// The end of the bedtime occurrence running now that registering this
+    /// window would lock for, or nil when none is running or it was released
+    /// early / fenced off (so the system would skip it).
+    func lockingBedtimeEnd(start: RuntimeTime, end: RuntimeTime, at now: Date = Date()) -> Date? {
+        RuntimeBedtimeSummary.inProgressOccurrence(start: start, end: end, at: now) { occurrence in
+            RuntimeLifecycle.shouldSuppressScheduledCallback(
+                document,
+                at: now,
+                occurrenceStart: occurrence.start,
+                occurrenceEnd: occurrence.end,
+                calendar: Calendar.current
+            )
+        }?.end
     }
 
     func manualLockCustomRange(at date: Date = Date()) -> ClosedRange<Date>? {
@@ -843,6 +1162,9 @@ final class ScreenTimeCoordinator: ObservableObject {
                 guard let self else { return false }
                 let pending = PendingQuickAction(id: route.id, action: route.action, claim: claim)
                 guard self.quickActionDelivery.begin(pending.deliveryIdentity) else { return false }
+                // Review P1: strictly before the publish — see the doc
+                // comment on `onWillPresentQuickAction`.
+                self.onWillPresentQuickAction?()
                 self.pendingQuickAction = pending
                 return true
             },
@@ -1149,54 +1471,115 @@ final class ScreenTimeCoordinator: ObservableObject {
         refreshDocument()
     }
 
-    func saveConfiguration(start: DateComponents, end: DateComponents) {
-        guard isAuthorized else { lastError = "Screen Time access is not authorized."; return }
-        guard let store else { lastError = storageError ?? RuntimeValidationError.appGroupUnavailable.localizedDescription; return }
-        guard !testScheduleActive, document.activeOwner != .prototypeTest else { lastError = "Finish the developer prototype restriction before changing the schedule."; return }
+    private enum ConfigurationSource {
+        /// Mode and selection come from the editable draft (the restrictions editor).
+        case draft
+        /// Mode and selection come from the last saved configuration; the
+        /// restrictions draft is left alone (the bedtime editor).
+        case effective
+    }
+
+    /// Saves the draft's mode and selection with these times and registers the
+    /// schedule. Used by initial setup and the full editor.
+    @discardableResult
+    func saveConfiguration(start: DateComponents, end: DateComponents) -> RuntimeSaveOutcome {
+        commitConfiguration(start: start, end: end, source: .draft, register: true)
+    }
+
+    /// Saves the draft's mode and selection keeping the last saved times. The
+    /// schedule is registered only if bedtime is currently on, so saving what
+    /// gets blocked never turns bedtime back on.
+    @discardableResult
+    func saveRestrictions() -> RuntimeSaveOutcome {
+        commitConfiguration(start: effectiveStartComponents, end: effectiveEndComponents, source: .draft, register: recurringEnabledIntent)
+    }
+
+    /// Saves new bedtime times (and turns bedtime on) using the last saved
+    /// mode and selection. The restrictions draft is not committed.
+    @discardableResult
+    func saveSchedule(start: DateComponents, end: DateComponents) -> RuntimeSaveOutcome {
+        // A queued save can't turn bedtime on (activation only registers when
+        // the intent is already on), so refuse instead of claiming success.
+        if !recurringEnabledIntent && hasAnyCommittedSession(at: Date()) {
+            lastError = "Bedtime can be turned on after this lock ends."
+            return .failed
+        }
+        return commitConfiguration(start: start, end: end, source: .effective, register: true)
+    }
+
+    private func commitConfiguration(start: DateComponents, end: DateComponents, source: ConfigurationSource, register: Bool) -> RuntimeSaveOutcome {
+        guard isAuthorized else { lastError = "Screen Time access is not authorized."; return .failed }
+        guard let store else { lastError = storageError ?? RuntimeValidationError.appGroupUnavailable.localizedDescription; return .failed }
+        guard !testScheduleActive, document.activeOwner != .prototypeTest else { lastError = "Finish the developer prototype restriction before changing the schedule."; return .failed }
         // Expire a missed end before deciding whether this save is pending;
         // otherwise a stale shield could survive a same-process edit.
         reconcileRuntime()
         refreshDocument()
-        guard !document.legacyRegistrationNeedsReview else { lastError = "Clean up the legacy registration before re-registering this schedule."; return }
-        guard let sh = start.hour, let sm = start.minute, let eh = end.hour, let em = end.minute else { lastError = "Choose a valid bedtime window."; return }
+        guard !document.legacyRegistrationNeedsReview else { lastError = "Clean up the legacy registration before re-registering this schedule."; return .failed }
+        guard let sh = start.hour, let sm = start.minute, let eh = end.hour, let em = end.minute else { lastError = "Choose a valid bedtime window."; return .failed }
         do {
-            let runtimeMode = RuntimeMode(rawValue: mode.rawValue)!
-            let summary = selectionSummary(selection)
+            let runtimeMode: RuntimeMode
+            let summary: RuntimeSelectionSummary
+            let selectionData: Data
+            switch source {
+            case .draft:
+                runtimeMode = RuntimeMode(rawValue: mode.rawValue)!
+                summary = selectionSummary(selection)
+                selectionData = try JSONEncoder().encode(selection)
+            case .effective:
+                guard let base = document.effectiveConfiguration else { lastError = "Save a valid bedtime configuration first."; return .failed }
+                runtimeMode = base.mode
+                summary = base.selectionSummary
+                selectionData = base.selectionData
+            }
             _ = try RuntimePolicyPlan.make(mode: runtimeMode, selection: summary)
-            let configuration = RuntimeConfiguration(revision: (document.configuration?.revision ?? 0) + 1, start: RuntimeTime(hour: sh, minute: sm), end: RuntimeTime(hour: eh, minute: em), mode: runtimeMode, selectionSummary: summary, selectionData: try JSONEncoder().encode(selection))
+            let configuration = RuntimeConfiguration(revision: (document.configuration?.revision ?? 0) + 1, start: RuntimeTime(hour: sh, minute: sm), end: RuntimeTime(hour: eh, minute: em), mode: runtimeMode, selectionSummary: summary, selectionData: selectionData)
             try configuration.validate()
             let draft = RuntimeDraft(start: configuration.start, end: configuration.end, mode: runtimeMode, selectionSummary: summary, selectionData: configuration.selectionData)
             var shouldRegister = false
+            var queued = false
             try store.transaction { document in
                 guard document.activeOwner != .prototypeTest,
                       !document.testLockActive,
                       !document.legacyRegistrationNeedsReview else {
                     throw RuntimeValidationError.invalidConfiguration("Finish the developer prototype restriction before changing the schedule.")
                 }
+                // The schedule save leaves an existing restrictions draft's
+                // mode and selection alone and only moves its times.
+                let nextDraft: RuntimeDraft?
+                switch source {
+                case .draft:
+                    nextDraft = draft
+                case .effective:
+                    nextDraft = document.draft.map {
+                        RuntimeDraft(start: configuration.start, end: configuration.end, mode: $0.mode, selectionSummary: $0.selectionSummary, selectionData: $0.selectionData)
+                    }
+                }
                 let active = hasAnyCommittedSession(in: document, at: Date())
                 if active {
                     document.pendingConfiguration = configuration
                     // Existing suppression/fence history belongs to the
                     // current civil occurrence and must survive ordinary edits.
-                    document.draft = draft
+                    document.draft = nextDraft
                     document.record(RuntimeDiagnostic(operation: .configurationSaved, requestedStart: configuration.start, requestedEnd: configuration.end, revision: configuration.revision, detail: "Validated configuration queued until committed sessions end."), succeeded: true)
+                    queued = true
                 } else {
                     document.configuration = configuration
                     document.pendingConfiguration = nil
-                    document.draft = draft
+                    document.draft = nextDraft
                     document.recurringEnabledIntent = false
-                    document.record(RuntimeDiagnostic(operation: .configurationSaved, requestedStart: configuration.start, requestedEnd: configuration.end, revision: configuration.revision, detail: "Validated draft saved; registration requested."), succeeded: true)
-                    shouldRegister = true
+                    document.record(RuntimeDiagnostic(operation: .configurationSaved, requestedStart: configuration.start, requestedEnd: configuration.end, revision: configuration.revision, detail: register ? "Validated draft saved; registration requested." : "Validated restrictions saved; bedtime stays off."), succeeded: true)
+                    shouldRegister = register
                 }
             }
             refreshDocument()
             if shouldRegister {
-                registerConfiguredSchedule()
-            } else {
-                clearLastErrorAfterSuccessfulOperation()
-                scheduleAmbientReconciliation()
+                return registerConfiguredSchedule()
             }
-        } catch { lastError = error.localizedDescription }
+            clearLastErrorAfterSuccessfulOperation()
+            scheduleAmbientReconciliation()
+            return queued ? .queued : .saved
+        } catch { lastError = error.localizedDescription; return .failed }
     }
 
     func registerDailySchedule() {
@@ -1206,10 +1589,11 @@ final class ScreenTimeCoordinator: ObservableObject {
         registerConfiguredSchedule()
     }
 
-    private func registerConfiguredSchedule() {
-        guard let store else { lastError = storageError ?? RuntimeValidationError.appGroupUnavailable.localizedDescription; return }
-        guard let configuration = document.configuration else { lastError = "Save a valid bedtime configuration first."; return }
-        guard !document.legacyRegistrationNeedsReview else { lastError = "Clean up the legacy registration before re-registering."; return }
+    @discardableResult
+    private func registerConfiguredSchedule() -> RuntimeSaveOutcome {
+        guard let store else { lastError = storageError ?? RuntimeValidationError.appGroupUnavailable.localizedDescription; return .failed }
+        guard let configuration = document.configuration else { lastError = "Save a valid bedtime configuration first."; return .failed }
+        guard !document.legacyRegistrationNeedsReview else { lastError = "Clean up the legacy registration before re-registering."; return .failed }
         var replacingRegistration = false
         do {
             try store.transaction { document in
@@ -1235,8 +1619,9 @@ final class ScreenTimeCoordinator: ObservableObject {
             }
             refreshDocument(); reconcileRegistration(); clearLastErrorAfterSuccessfulOperation()
             scheduleAmbientReconciliation()
+            return .saved
         } catch {
-            guard replacingRegistration else { refreshDocument(); reconcileRegistration(); lastError = error.localizedDescription; return }
+            guard replacingRegistration else { refreshDocument(); reconcileRegistration(); lastError = error.localizedDescription; return .failed }
             activityCenter.stopMonitoring([Self.activityName])
             try? store.transaction { document in
                 guard document.configuration?.revision == configuration.revision else { return }
@@ -1245,6 +1630,7 @@ final class ScreenTimeCoordinator: ObservableObject {
             }
             refreshDocument(); reconcileRegistration(); lastError = error.localizedDescription
             scheduleAmbientReconciliation()
+            return .failed
         }
     }
 
@@ -1284,8 +1670,9 @@ final class ScreenTimeCoordinator: ObservableObject {
         catch { refreshDocument(); lastError = error.localizedDescription }
     }
 
-    func stopSchedule() {
-        guard let store else { lastError = storageError ?? RuntimeValidationError.appGroupUnavailable.localizedDescription; return }
+    @discardableResult
+    func stopSchedule() -> RuntimeSaveOutcome {
+        guard let store else { lastError = storageError ?? RuntimeValidationError.appGroupUnavailable.localizedDescription; return .failed }
         var shouldStopMonitoring = false
         do {
             // Do not reconcile from the cached document before this transaction:
@@ -1329,7 +1716,8 @@ final class ScreenTimeCoordinator: ObservableObject {
             if shouldStopMonitoring { activityCenter.stopMonitoring([Self.activityName]) }
             refreshDocument(); clearLastErrorAfterSuccessfulOperation()
             scheduleAmbientReconciliation()
-        } catch { refreshDocument(); lastError = error.localizedDescription }
+            return .saved
+        } catch { refreshDocument(); lastError = error.localizedDescription; return .failed }
     }
 
     /// Ultimate developer cleanup. Unlike normal recovery it intentionally
@@ -1941,3 +2329,34 @@ private extension ScreenTimeCoordinator {
             && left.webDomainTokens == right.webDomainTokens
     }
 }
+
+/// A narrow seam over `ScreenTimeCoordinator`'s friend-release API (R5 Slice
+/// B2c review, P1-3) so `CompanionCoordinator`'s orchestration
+/// (`endLockNow`/`replayPendingFriendRelease`/`finishFriendRelease`) can be
+/// unit-tested against a fake conformer without touching FamilyControls,
+/// DeviceActivity, or a real App Group store. `ScreenTimeCoordinator` is the
+/// only production conformer; the conformance is a pure pass-through to its
+/// own methods, added rather than duplicated.
+@MainActor
+protocol FriendReleaseLifecycle: AnyObject {
+    func prepareFriendRelease(
+        sessionID: UUID,
+        activeSetID: String,
+        requestID: String,
+        approvalID: String,
+        useID: String,
+        approverIdentityID: String
+    ) throws -> RuntimeFriendRelease.PrepareOutcome
+
+    func applyFriendRelease(useID: String) throws -> RuntimeFriendRelease.ApplyOutcome
+
+    @discardableResult
+    func abandonFriendRelease(useID: String) throws -> Bool
+
+    var pendingFriendReleaseIntent: RuntimeFriendReleaseIntent? { get }
+
+    func friendReleaseSessionState(sessionID: String) -> ScreenTimeCoordinator.FriendReleaseSessionState
+    func friendReleaseUseID(forSessionID sessionID: String) -> String?
+}
+
+extension ScreenTimeCoordinator: FriendReleaseLifecycle {}

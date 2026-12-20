@@ -3,28 +3,56 @@ import FamilyControls
 
 struct LockboxTabView: View {
     @ObservedObject var coordinator: ScreenTimeCoordinator
+    @ObservedObject var companion: CompanionCoordinator
     @Binding var navigationPath: [QuickActionRoute.Destination]
-    @State private var showingManualLock = false
+    /// One sheet slot for every sheet this tab presents, so a quick action can
+    /// never be presented over (or stranded behind) the custom-end picker.
+    @State private var sheet: LockboxSheet?
+    @Namespace private var stateNamespace
+    /// Height of the Open screen's duration chips, so the Locked screen can
+    /// leave the same space and keep the circle at the same y position.
+    @State private var chipBlockHeight: CGFloat = 44
     @State private var requestedManualPreset: QuickActionRoute.FocusPreset?
     @State private var presentedFocusAction: ScreenTimeCoordinator.PendingQuickAction?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(coordinator: ScreenTimeCoordinator, navigationPath: Binding<[QuickActionRoute.Destination]> = .constant([])) {
+    init(coordinator: ScreenTimeCoordinator, companion: CompanionCoordinator,
+        navigationPath: Binding<[QuickActionRoute.Destination]> = .constant([])) {
         self.coordinator = coordinator
+        self.companion = companion
         _navigationPath = navigationPath
     }
 
     var body: some View {
-        Group {
-            if !coordinator.isConfigured {
-                SetupView(coordinator: coordinator)
-            } else if coordinator.hasActiveLock {
-                ActiveLockView(coordinator: coordinator)
-            } else {
-                UnlockedLockboxView(coordinator: coordinator, showingManualLock: $showingManualLock)
+        // The minute tick re-evaluates which state is shown, so the screen
+        // flips from active to open at the lock's end and across midnight.
+        TimelineView(.everyMinute) { context in
+            Group {
+                if !coordinator.isConfigured {
+                    SetupView(coordinator: coordinator)
+                } else if let display = coordinator.activeLockDisplay {
+                    ActiveLockView(coordinator: coordinator, display: display, now: context.date, namespace: stateNamespace, chipBlockHeight: chipBlockHeight)
+                        .transition(.opacity)
+                } else {
+                    UnlockedLockboxView(
+                        coordinator: coordinator,
+                        companion: companion,
+                        now: context.date,
+                        namespace: stateNamespace,
+                        chipBlockHeight: $chipBlockHeight,
+                        onPresentCustomEnd: { sheet = .customEnd($0) },
+                        onEditBedtime: { turnOn in if sheet == nil { sheet = .bedtime(turnOn: turnOn) } }
+                    )
+                    .transition(.opacity)
+                }
             }
+            // Fires only on becoming locked, wherever the lock came from.
+            .sensoryFeedback(.success, trigger: coordinator.activeLockDisplay != nil) { old, new in !old && new }
+            // Open and Locked share one composition; cross-fade between them.
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: coordinator.activeLockDisplay)
         }
         .lockboxScreen()
-        .sheet(isPresented: $showingManualLock, onDismiss: {
+        .sheet(item: $sheet, onDismiss: {
             // A focus identity remains busy until the sheet is actually gone.
             // This prevents a rapid second URL from replacing its state while
             // SwiftUI is still presenting or dismissing the first sheet.
@@ -36,19 +64,35 @@ struct LockboxTabView: View {
             // If a regular Lock now sheet was already visible when an external
             // route arrived, consume the queued route after that sheet closes.
             consumeQuickAction()
-        }) {
-            ManualLockSheet(
-                coordinator: coordinator,
-                requestedPreset: requestedManualPreset,
-                onPresented: { pending in
-                    guard let presentedFocusAction,
-                          presentedFocusAction == pending else { return }
-                    // Validate only the exact identity at presentation. The
-                    // durable claim is retained until onDismiss settles the
-                    // sheet, so a crash before dismissal can retry it.
-                    _ = coordinator.acknowledgePresentedQuickAction(presentedFocusAction)
-                }
-            )
+        }) { presented in
+            switch presented {
+            case .manualLock:
+                ManualLockSheet(
+                    coordinator: coordinator,
+                    requestedPreset: requestedManualPreset,
+                    onPresented: { pending in
+                        guard let presentedFocusAction,
+                              presentedFocusAction == pending else { return }
+                        // Validate only the exact identity at presentation. The
+                        // durable claim is retained until onDismiss settles the
+                        // sheet, so a crash before dismissal can retry it.
+                        _ = coordinator.acknowledgePresentedQuickAction(presentedFocusAction)
+                    }
+                )
+            case .bedtime(let turnOn):
+                BedtimeScheduleSheet(coordinator: coordinator, turnOn: turnOn)
+            case .customEnd(let request):
+                CustomEndSheet(
+                    coordinator: coordinator,
+                    referenceDate: request.referenceDate,
+                    currentEnd: request.currentEnd,
+                    onSet: request.onSet
+                )
+            }
+        }
+        .onChange(of: coordinator.hasActiveLock) { _, isActive in
+            // The picker belongs to the Open screen; drop it if a lock starts.
+            if isActive, case .customEnd = sheet { sheet = nil }
         }
         .onAppear {
             consumeQuickAction()
@@ -64,11 +108,12 @@ struct LockboxTabView: View {
         case .focus(let preset):
             // The sheet's onAppear is the presentation callback. Until then,
             // the claim (including its ID/token) remains durable and retryable.
-            // Never replace an already-presented regular or quick-action sheet.
-            guard presentedFocusAction == nil, !showingManualLock else { return }
+            // Never replace an already-presented sheet. A queued route is
+            // consumed from the sheet's onDismiss.
+            guard presentedFocusAction == nil, sheet == nil else { return }
             presentedFocusAction = pending
             requestedManualPreset = preset
-            showingManualLock = true
+            sheet = .manualLock
         case .status:
             // Status has no second screen: this visible Lockbox tab is its
             // destination, and this explicit consumption handler is the ack
@@ -88,29 +133,39 @@ struct LockboxTabView: View {
     }
 }
 
+private enum LockboxSheet: Identifiable {
+    case manualLock
+    case customEnd(CustomEndRequest)
+    case bedtime(turnOn: Bool)
+
+    var id: String {
+        switch self {
+        case .manualLock: return "manualLock"
+        case .bedtime: return "bedtime"
+        case .customEnd(let request): return "customEnd-\(request.id)"
+        }
+    }
+}
+
+/// What the Open screen asks the custom-end picker to show, and how to report
+/// the chosen end back.
+struct CustomEndRequest: Identifiable {
+    let id = UUID()
+    let referenceDate: Date
+    let currentEnd: Date?
+    let onSet: (Date) -> Void
+}
+
 private struct SetupView: View {
     @ObservedObject var coordinator: ScreenTimeCoordinator
 
     var body: some View {
         LockboxScrollView {
-            LockboxPageHeader(title: "A calmer phone, when you need it")
-
-            LockboxCard {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 12) {
-                        LockboxIconBadge(systemImage: "moon.stars.fill", color: LockboxTheme.rest)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("A calmer phone at night")
-                                .font(.title3.weight(.semibold))
-                            Text("Keep essentials available while making app-hopping inconvenient during bedtime.")
-                                .font(.subheadline)
-                                .foregroundStyle(LockboxTheme.secondary)
-                        }
-                    }
-                    Text("You can use People and Settings without granting Screen Time access. Access is needed only to save and enforce your own rules.")
-                        .font(.footnote)
-                        .foregroundStyle(LockboxTheme.secondary)
-                }
+            VStack(alignment: .leading, spacing: 8) {
+                LockboxPageHeader(title: "Get started")
+                Text("Choose when your phone locks and which apps it affects.")
+                    .font(.subheadline)
+                    .foregroundStyle(LockboxTheme.textSecondary)
             }
 
             LockboxCard {
@@ -120,7 +175,7 @@ private struct SetupView: View {
                         Spacer()
                         LockboxStatusBadge(
                             title: AuthorizationStatusLabel.value(for: coordinator),
-                            color: coordinator.isAuthorized ? LockboxTheme.focus : LockboxTheme.secondary
+                            color: coordinator.isAuthorized ? LockboxTheme.rest : LockboxTheme.textSecondary
                         )
                     }
                     if coordinator.isAuthorized {
@@ -140,9 +195,9 @@ private struct SetupView: View {
                         }
                         .buttonStyle(LockboxActionButtonStyle(emphasis: .primary))
                         .accessibilityHint("Opens Apple's Screen Time authorization prompt")
-                        Text("Bedtime settings and app selection become available after access is granted.")
-                            .font(.footnote)
-                            .foregroundStyle(LockboxTheme.secondary)
+                        Text("Access is used only to apply your own rules. People and Settings work without it.")
+                            .font(.subheadline)
+                            .foregroundStyle(LockboxTheme.textSecondary)
                     }
                 }
             }
@@ -150,7 +205,7 @@ private struct SetupView: View {
             if let error = coordinator.lastError {
                 LockboxCard {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(LockboxTheme.destructive)
+                        .foregroundStyle(LockboxTheme.attention)
                         .font(.subheadline)
                 }
             }
@@ -158,9 +213,174 @@ private struct SetupView: View {
     }
 }
 
+/// The next saved bedtime occurrence that has not started yet. While a
+/// window is in progress this resolves the one after it, so "Open" never
+/// shows a past start.
+@MainActor
+private func nextBedtimeOccurrence(_ coordinator: ScreenTimeCoordinator, now: Date) -> RuntimeOccurrenceResolver.Occurrence? {
+    guard let occurrence = currentOrNextBedtime(coordinator, after: now) else { return nil }
+    return occurrence.start > now ? occurrence : currentOrNextBedtime(coordinator, after: occurrence.end)
+}
+
+/// True when a saved bedtime window is in progress at `now`.
+@MainActor
+private func isBedtimeWindowInProgress(_ coordinator: ScreenTimeCoordinator, now: Date) -> Bool {
+    guard let occurrence = currentOrNextBedtime(coordinator, after: now) else { return false }
+    return occurrence.start <= now
+}
+
+@MainActor
+private func currentOrNextBedtime(_ coordinator: ScreenTimeCoordinator, after date: Date) -> RuntimeOccurrenceResolver.Occurrence? {
+    RuntimeOccurrenceResolver.currentOrNext(
+        start: RuntimeTime(hour: coordinator.savedStartComponents.hour ?? 22, minute: coordinator.savedStartComponents.minute ?? 0),
+        end: RuntimeTime(hour: coordinator.savedEndComponents.hour ?? 7, minute: coordinator.savedEndComponents.minute ?? 0),
+        enabled: true,
+        after: date
+    )
+}
+
 struct UnlockedLockboxView: View {
     @ObservedObject var coordinator: ScreenTimeCoordinator
-    @Binding var showingManualLock: Bool
+    @ObservedObject var companion: CompanionCoordinator
+    let now: Date
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let namespace: Namespace.ID
+    @Binding var chipBlockHeight: CGFloat
+    let onPresentCustomEnd: (CustomEndRequest) -> Void
+    /// Opens the bedtime editor sheet; the flag opens it with bedtime switched on.
+    let onEditBedtime: (Bool) -> Void
+    // Each appearance of the Open screen starts on 30 min (no persistence).
+    @State private var choice: LockDurationChoice = .thirtyMinutes
+    @State private var customSelection = RuntimeCustomEndSelectionState()
+    @State private var customRangeUnavailable = false
+    @State private var attempted = false
+
+    /// The end shown on the circle. It is also the exact end submitted on tap,
+    /// so what the user saw is what is frozen. Nil when unavailable or when it
+    /// would already be rejected a minute from now.
+    private var displayedEnd: Date? {
+        let preset: RuntimeLockNowEnd.Preset?
+        switch choice {
+        case .thirtyMinutes: preset = .thirtyMinutes
+        case .oneHour: preset = .oneHour
+        case .custom: preset = nil
+        }
+        return RuntimeLockNowEnd.displayedEnd(
+            preset: preset,
+            customEnd: choice == .custom ? customSelection.customEnd : nil,
+            now: now
+        )
+    }
+
+    /// One calm line when a saved bedtime begins during the lock and keeps the
+    /// phone locked past the shown end.
+    private var overlapNote: String? {
+        guard coordinator.isAuthorized, let end = displayedEnd else { return nil }
+        let schedule = (
+            start: RuntimeTime(hour: coordinator.savedStartComponents.hour ?? 22, minute: coordinator.savedStartComponents.minute ?? 0),
+            end: RuntimeTime(hour: coordinator.savedEndComponents.hour ?? 7, minute: coordinator.savedEndComponents.minute ?? 0)
+        )
+        guard let overlap = RuntimeLockNowEnd.bedtimeOverlap(
+            schedule: schedule,
+            enabled: coordinator.recurringEnabledIntent,
+            lockEnd: end,
+            now: now,
+            isSuppressed: { coordinator.isScheduledOccurrenceSuppressed($0) }
+        ) else { return nil }
+        return "Bedtime starts \(RuntimeTimeFormat.string(overlap.bedtimeStart, now: now, style: .atPhrase)), so this stays locked until \(RuntimeTimeFormat.string(overlap.effectiveEnd, now: now, style: .phrase))."
+    }
+
+    private func lockNow(until end: Date) {
+        attempted = true
+        coordinator.startManualLock(expectedEnd: end)
+    }
+
+    private func openCustomEnd() {
+        let reference = Date()
+        guard RuntimeLockNowEnd.pickerRange(at: reference) != nil else {
+            customRangeUnavailable = true
+            return
+        }
+        customRangeUnavailable = false
+        onPresentCustomEnd(CustomEndRequest(referenceDate: reference, currentEnd: customSelection.customEnd) { end in
+            customSelection = RuntimeCustomEndSelectionState.transition(
+                customSelection, event: .userSelected(end), at: now, calendar: Calendar.current
+            )
+            select(.custom)
+        })
+    }
+
+    private func select(_ newChoice: LockDurationChoice) {
+        customRangeUnavailable = false
+        attempted = false // a stale error must not outlive a new choice
+        choice = newChoice
+    }
+
+    private var customChipTitle: String {
+        if choice == .custom, let end = customSelection.customEnd {
+            return "Until \(RuntimeLockNowEnd.chipTime(end, now: now))"
+        }
+        return "Until…"
+    }
+
+    private var chip30: some View {
+        LockboxDurationChip(title: "30 min", isSelected: choice == .thirtyMinutes) { select(.thirtyMinutes) }
+    }
+
+    private var chip1h: some View {
+        LockboxDurationChip(title: "1 hour", isSelected: choice == .oneHour) { select(.oneHour) }
+    }
+
+    private var chipUntil: some View {
+        LockboxDurationChip(title: customChipTitle, isSelected: choice == .custom, hint: "Opens a time picker") { openCustomEnd() }
+    }
+
+    /// Three chips in a row; if they don't fit, 30 min and 1 hour on one row
+    /// with Until… below; at the largest sizes, one per row.
+    private var durationChips: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { chip30; chip1h; chipUntil }
+            VStack(spacing: 8) {
+                HStack(spacing: 8) { chip30; chip1h }
+                chipUntil
+            }
+            VStack(spacing: 8) { chip30; chip1h; chipUntil }
+        }
+    }
+
+    @ViewBuilder
+    private var lockControl: some View {
+        let end = coordinator.isAuthorized ? displayedEnd : nil
+        let endLine = end.map { "until \(RuntimeTimeFormat.string($0, now: now))" }
+        let spokenEnd = end.map { RuntimeTimeFormat.string($0, now: now, style: .phrase) }
+        let note = overlapNote
+        if dynamicTypeSize >= .accessibility1 {
+            Button {
+                if let end { lockNow(until: end) }
+            } label: {
+                Label(endLine.map { "Lock now · \($0)" } ?? "Lock now", systemImage: "lock.fill")
+            }
+            .buttonStyle(LockboxActionButtonStyle(emphasis: .primary))
+            .disabled(end == nil)
+            .accessibilityLabel(spokenEnd.map { "Lock now until \($0)" } ?? "Lock now")
+            .accessibilityHint(end == nil ? "Needs Screen Time access or an available end" : ["Locks right away.", note].compactMap { $0 }.joined(separator: " "))
+        } else {
+            LockboxLockNowButton(endLine: endLine, spokenEnd: spokenEnd, note: note) {
+                if let end { lockNow(until: end) }
+            }
+            .disabled(end == nil)
+            .padding(.vertical, 12)
+            .matchedGeometryEffect(id: "stateCircle", in: namespace)
+        }
+    }
+
+    private func attentionLine(_ text: String) -> some View {
+        Label(text, systemImage: "exclamationmark.circle")
+            .font(.subheadline)
+            .foregroundStyle(LockboxTheme.attention)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+    }
 
     private var windDownStatusMessage: String {
         if let error = coordinator.ambientError { return error }
@@ -168,66 +388,162 @@ struct UnlockedLockboxView: View {
         guard coordinator.windDownAuthorizationStatus != "Not requested" else {
             return "Allow notifications in Settings to turn this on."
         }
-        return "You’ll be reminded \(coordinator.windDownLeadMinutes) minutes before bedtime."
+        guard coordinator.windDownAuthorizationStatus != "Denied" else {
+            return "Notifications are off. Allow them in Settings."
+        }
+        return "\(coordinator.windDownLeadMinutes) minutes before bedtime"
+    }
+
+    private func bedtimeLine(now: Date) -> String {
+        guard coordinator.recurringEnabledIntent else { return "Bedtime is off" }
+        guard let occurrence = nextBedtimeOccurrence(coordinator, now: now) else { return "No bedtime set" }
+        return "Bedtime \(RuntimeTimeFormat.string(occurrence.start, now: now, style: .atPhrase))"
     }
 
     var body: some View {
         LockboxScrollView {
-            LockboxPageHeader(title: "A calmer phone, when you need it")
-
-            VStack(alignment: .leading, spacing: 10) {
-                LockboxSectionLabel("Focus when you need it", systemImage: "sparkles")
-                    .padding(.horizontal, 4)
-                Button {
-                    showingManualLock = true
-                } label: {
-                    Label("Lock now", systemImage: "lock.fill")
-                }
-                .buttonStyle(LockboxActionButtonStyle(emphasis: .primary))
-                .disabled(!coordinator.isAuthorized)
-                .accessibilityHint("Choose a finite focus lock duration")
-                Text("Block distractions for 30 minutes, 1 hour, or until a time you choose.")
-                    .font(.footnote)
-                    .foregroundStyle(LockboxTheme.secondary)
-                    .padding(.horizontal, 4)
+            VStack(alignment: .center, spacing: 4) {
+                LockboxPageHeader(title: "Open")
+                Text(bedtimeLine(now: now))
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(LockboxTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
+            .zIndex(1) // keep the halo behind the header text
 
-            TonightCard(coordinator: coordinator)
+            VStack(spacing: 16) {
+                if coordinator.isAuthorized {
+                    durationChips
+                        .background(GeometryReader { proxy in
+                            Color.clear.preference(key: ChipBlockHeightKey.self, value: proxy.size.height)
+                        })
+                }
+                lockControl
+                if coordinator.isAuthorized {
+                    if let note = overlapNote {
+                        Text(note)
+                            .font(.subheadline)
+                            .foregroundStyle(LockboxTheme.textSecondary)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                            .accessibilityHidden(true) // spoken in the Lock now hint
+                    }
+                    if customRangeUnavailable {
+                        attentionLine("No finite end is available at the moment.")
+                    } else if displayedEnd == nil {
+                        attentionLine("This end is no longer available. Pick another.")
+                    }
+                    if attempted, let error = coordinator.lastError {
+                        attentionLine(error)
+                    }
+                } else if coordinator.authorizationStatus == .denied {
+                    Text("Screen Time access is off. Turn it on in iOS Settings to start a lock.")
+                        .font(.subheadline)
+                        .foregroundStyle(LockboxTheme.attention)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                } else {
+                    Text("Screen Time access is needed to start a lock.")
+                        .font(.subheadline)
+                        .foregroundStyle(LockboxTheme.attention)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                    Button("Allow Screen Time access") {
+                        Task { await coordinator.requestAuthorization() }
+                    }
+                    .buttonStyle(LockboxActionButtonStyle(emphasis: .secondary))
+                }
+            }
+            .onPreferenceChange(ChipBlockHeightKey.self) { chipBlockHeight = $0 }
 
-            LockboxCard {
-                VStack(alignment: .leading, spacing: 15) {
-                    LockboxSectionLabel("Your rhythm", systemImage: "waveform.path.ecg")
-                    LockboxValueRow(label: "Mode", value: coordinator.savedModeTitle)
-                    LockboxValueRow(label: "Apps & categories", value: "\(coordinator.savedSelectedItemCount) selected")
-                    Divider().overlay(LockboxTheme.border).padding(.vertical, 2)
+            TonightCard(coordinator: coordinator, now: now, onEditBedtime: onEditBedtime)
+
+            VStack(alignment: .leading, spacing: 8) {
+                LockboxSectionLabel("Your rhythm")
+                    .padding(.horizontal, 4)
+                VStack(alignment: .leading, spacing: 0) {
                     NavigationLink {
-                        SettingsView(coordinator: coordinator)
+                        ConfigurationEditorView(coordinator: coordinator, isInitialSetup: false, sections: .restrictions)
                     } label: {
-                        HStack(alignment: .top, spacing: 10) {
+                        LockboxNavigationRowLabel(title: "What gets blocked", value: coordinator.savedRestrictionsSummary)
+                    }
+                    .buttonStyle(.plain)
+                    Divider().overlay(LockboxTheme.border.opacity(0.6))
+                    NavigationLink {
+                        SettingsView(coordinator: coordinator, companion: companion)
+                    } label: {
+                        HStack(alignment: .center, spacing: 10) {
                             Image(systemName: coordinator.windDownEnabled ? "bell.badge" : "bell.slash")
-                                .foregroundStyle(coordinator.ambientError == nil ? LockboxTheme.accent : .orange)
-                            VStack(alignment: .leading, spacing: 4) {
+                                .foregroundStyle(coordinator.ambientError == nil ? LockboxTheme.accent : LockboxTheme.attention)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
                                 Text("Wind-down")
                                     .font(.subheadline.weight(.semibold))
                                 Text(windDownStatusMessage)
-                                    .font(.footnote)
-                                    .foregroundStyle(coordinator.ambientError == nil ? LockboxTheme.secondary : .orange)
+                                    .font(.subheadline)
+                                    .foregroundStyle(coordinator.ambientError == nil ? LockboxTheme.textSecondary : LockboxTheme.attention)
                                     .multilineTextAlignment(.leading)
                             }
                             Spacer(minLength: 4)
                             Image(systemName: "chevron.right")
                                 .font(.caption.weight(.bold))
-                                .foregroundStyle(LockboxTheme.secondary)
+                                .foregroundStyle(LockboxTheme.textSecondary)
+                                .accessibilityHidden(true)
                         }
+                        .padding(.vertical, 6)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
+                .background(LockboxTheme.surface, in: RoundedRectangle(cornerRadius: LockboxTheme.cornerRadius, style: .continuous))
             }
 
-            OperationalWarning(coordinator: coordinator)
+            if !attempted {
+                OperationalWarning(coordinator: coordinator)
+            }
         }
+    }
+}
+
+private struct ChipBlockHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+private enum LockDurationChoice {
+    case thirtyMinutes, oneHour, custom
+}
+
+/// One option in a single-selection row: filled and bordered in the rest
+/// colour when selected, surface and hairline otherwise.
+private struct LockboxDurationChip: View {
+    let title: String
+    let isSelected: Bool
+    var hint: String?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.medium))
+                .monospacedDigit()
+                .foregroundStyle(isSelected ? LockboxTheme.primary : LockboxTheme.textSecondary)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .background(isSelected ? LockboxTheme.rest.opacity(0.2) : LockboxTheme.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(isSelected ? LockboxTheme.rest : LockboxTheme.border.opacity(0.6), lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint(hint ?? "")
     }
 }
 
@@ -235,25 +551,28 @@ private struct TonightCard: View {
     @ObservedObject var coordinator: ScreenTimeCoordinator
     @State private var proposedBedtimeEnd: Date?
     @State private var showingBedtimeConfirmation = false
+    let now: Date
+    let onEditBedtime: (Bool) -> Void
 
     var body: some View {
         LockboxCard {
-            VStack(alignment: .leading, spacing: 15) {
-                HStack {
-                    LockboxSectionLabel("Tonight", systemImage: "moon.stars.fill")
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .center) {
+                    LockboxSectionLabel(isBedtimeWindowInProgress(coordinator, now: now) ? "Next bedtime" : "Tonight", systemImage: "moon.fill")
                     Spacer()
                     if coordinator.recurringEnabledIntent, nextOccurrence != nil {
-                        LockboxStatusBadge(title: "Ready", color: LockboxTheme.rest)
+                        Button("Edit") { onEditBedtime(false) }
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(LockboxTheme.accent)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Edit bedtime schedule")
                     }
                 }
                 if coordinator.recurringEnabledIntent, let occurrence = nextOccurrence {
-                    Text("Bedtime lock is set")
-                        .font(.title3.weight(.semibold))
-                    HStack(spacing: 0) {
-                        scheduleTime(title: "Locks at", value: occurrence.start.formatted(date: .abbreviated, time: .shortened))
-                        Divider().frame(height: 38).overlay(LockboxTheme.border)
-                        scheduleTime(title: "Opens at", value: occurrence.end.formatted(date: .abbreviated, time: .shortened))
-                    }
+                    LockboxValueRow(label: "Locks", value: RuntimeTimeFormat.string(occurrence.start, now: now))
+                    LockboxValueRow(label: "Opens", value: RuntimeTimeFormat.string(occurrence.end, now: now))
                     Button {
                         // Freeze the absolute boundary at preview time. The
                         // confirmation submits this same Date unchanged;
@@ -270,11 +589,10 @@ private struct TonightCard: View {
                     .accessibilityLabel("Start bedtime now")
                     .accessibilityHint("Uses your saved bedtime rules and opens at the configured morning time")
                 } else {
-                    Label("Automatic bedtime schedule is off", systemImage: "calendar.badge.exclamationmark")
+                    Label("Bedtime schedule is off", systemImage: "calendar.badge.exclamationmark")
                         .font(.headline)
-                    Text("Save and register a schedule in Settings to turn on automatic sessions.")
-                        .font(.footnote)
-                        .foregroundStyle(LockboxTheme.secondary)
+                    Button("Set bedtime") { onEditBedtime(true) }
+                        .buttonStyle(LockboxActionButtonStyle(emphasis: .secondary))
                 }
             }
         }
@@ -289,102 +607,65 @@ private struct TonightCard: View {
             }
         } message: {
             if let proposedBedtimeEnd {
-                Text("Saved bedtime rules will be used. Your apps will open at \(proposedBedtimeEnd.formatted(date: .complete, time: .complete)). Future nights remain scheduled.")
+                Text("Your apps will open \(RuntimeTimeFormat.string(proposedBedtimeEnd, now: now, style: .atPhrase)). Future nights stay scheduled.")
             } else {
-                Text("Saved bedtime rules will be used, and future nights remain scheduled.")
+                Text("Future nights stay scheduled.")
             }
         }
     }
 
-    private func scheduleTime(title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title.uppercased())
-                .font(.caption2.weight(.bold))
-                .tracking(0.9)
-                .foregroundStyle(LockboxTheme.secondary)
-            Text(value)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(LockboxTheme.primary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 2)
-    }
-
     private var nextOccurrence: RuntimeOccurrenceResolver.Occurrence? {
-        RuntimeOccurrenceResolver.currentOrNext(
-            start: RuntimeTime(hour: coordinator.savedStartComponents.hour ?? 22, minute: coordinator.savedStartComponents.minute ?? 0),
-            end: RuntimeTime(hour: coordinator.savedEndComponents.hour ?? 7, minute: coordinator.savedEndComponents.minute ?? 0),
-            enabled: true,
-            after: Date()
-        )
+        nextBedtimeOccurrence(coordinator, now: now)
     }
 }
 
 struct ActiveLockView: View {
     @ObservedObject var coordinator: ScreenTimeCoordinator
+    let display: RuntimeActiveLockDisplay
+    let now: Date
+    let namespace: Namespace.ID
+    let chipBlockHeight: CGFloat
 
-    private var semanticColor: Color {
-        coordinator.activeLockTitle == "Get some rest" ? LockboxTheme.rest : LockboxTheme.focus
-    }
+    private var semanticColor: Color { display.isBedtime ? LockboxTheme.rest : LockboxTheme.focus }
 
-    private var activePageHeading: String {
-        coordinator.activeLockTitle == "Get some rest" ? "Protect your evening" : "Keep a clear lane"
-    }
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         LockboxScrollView {
-            LockboxPageHeader(title: activePageHeading)
-
-            LockboxCard {
-                VStack(alignment: .leading, spacing: 17) {
-                    HStack(spacing: 13) {
-                        LockboxIconBadge(
-                            systemImage: coordinator.activeLockTitle == "Get some rest" ? "moon.stars.fill" : "sparkles",
-                            color: semanticColor
-                        )
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(coordinator.activeLockTitle)
-                                .font(.title2.weight(.semibold))
-                            if let end = coordinator.activeLockEnd {
-                                Text("Your apps will open at \(end.formatted(date: .omitted, time: .shortened)).")
-                                    .font(.subheadline)
-                                    .foregroundStyle(LockboxTheme.secondary)
-                            } else {
-                                Text("The opening time isn’t available.")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.orange)
-                            }
-                        }
-                    }
-                    Divider().overlay(LockboxTheme.border)
-                    HStack {
-                        if let end = coordinator.activeLockEnd {
-                            VStack(alignment: .leading, spacing: 4) {
-                                LockboxSectionLabel("Opens")
-                                Text(end.formatted(date: .abbreviated, time: .shortened))
-                                    .font(.headline)
-                            }
-                        } else {
-                            Text("Opening time unavailable")
-                                .foregroundStyle(.orange)
-                        }
-                        Spacer()
-                        Image(systemName: "lock.fill")
-                            .foregroundStyle(semanticColor)
-                            .accessibilityHidden(true)
-                    }
-                }
+            // Same header, position and size as the Open screen.
+            VStack(alignment: .center, spacing: 4) {
+                LockboxPageHeader(title: "Locked")
+                Text(display.originCopy)
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(LockboxTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(activeSummary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Locked, \(display.spokenOriginCopy)")
+            .accessibilityAddTraits(.isHeader)
+            .zIndex(1) // keep the halo behind the header text
 
-            LockboxCard {
-                VStack(alignment: .leading, spacing: 14) {
-                    LockboxSectionLabel("This lock", systemImage: "checkmark.shield.fill")
-                    if let end = coordinator.activeLockEnd {
-                        LockboxValueRow(label: "Opens", value: end.formatted(date: .abbreviated, time: .shortened))
+            VStack(spacing: 16) {
+                // Keeps the circle where it sits on the Open screen, under
+                // the duration chips (height measured on the Open screen).
+                Color.clear
+                    .frame(height: chipBlockHeight)
+                    .accessibilityHidden(true)
+                if dynamicTypeSize >= .accessibility1 {
+                    endText
+                        .frame(maxWidth: .infinity)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(activeSummary)
+                } else {
+                    LockboxStateCircle(color: semanticColor) { diameter in
+                        endCircleContent(diameter: diameter)
                     }
-                    LockboxValueRow(label: "Started by", value: coordinator.activeLockOriginSummary)
+                    .padding(.vertical, 12)
+                    .matchedGeometryEffect(id: "stateCircle", in: namespace)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(activeSummary)
                 }
             }
 
@@ -392,13 +673,14 @@ struct ActiveLockView: View {
                 LockboxCard {
                     HStack(alignment: .top, spacing: 11) {
                         Image(systemName: "clock.arrow.circlepath")
-                            .foregroundStyle(LockboxTheme.accent)
+                            .foregroundStyle(semanticColor)
+                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Changes after this lock")
                                 .font(.subheadline.weight(.semibold))
                             Text(pending)
-                                .font(.footnote)
-                                .foregroundStyle(LockboxTheme.secondary)
+                                .font(.subheadline)
+                                .foregroundStyle(LockboxTheme.textSecondary)
                         }
                     }
                 }
@@ -407,9 +689,9 @@ struct ActiveLockView: View {
             LockboxCard {
                 VStack(alignment: .leading, spacing: 12) {
                     LockboxSectionLabel("Need to end early?", systemImage: "arrow.uturn.backward.circle")
-                    Text("Recovery waits 15 minutes, then asks you to confirm. Waiting alone never unlocks your phone.")
-                        .font(.footnote)
-                        .foregroundStyle(LockboxTheme.secondary)
+                    Text("Recovery waits 15 minutes, then asks you to confirm.")
+                        .font(.subheadline)
+                        .foregroundStyle(LockboxTheme.textSecondary)
                     NavigationLink {
                         RecoveryView(coordinator: coordinator)
                     } label: {
@@ -419,7 +701,8 @@ struct ActiveLockView: View {
                             Spacer()
                             Image(systemName: "chevron.right")
                                 .font(.caption.weight(.bold))
-                                .foregroundStyle(LockboxTheme.secondary)
+                                .foregroundStyle(LockboxTheme.textSecondary)
+                                .accessibilityHidden(true)
                         }
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
@@ -432,9 +715,57 @@ struct ActiveLockView: View {
         }
     }
 
+    @ViewBuilder
+    private func endCircleContent(diameter: CGFloat) -> some View {
+        VStack(spacing: 2) {
+            Image(systemName: "lock.fill")
+                .font(.system(size: diameter * 0.16, weight: .semibold))
+                .padding(.bottom, 4)
+                .accessibilityHidden(true)
+            if let end = coordinator.activeLockEnd {
+                let parts = RuntimeTimeFormat.parts(end, now: now)
+                Text("until").font(.subheadline)
+                if let day = parts.day {
+                    Text(day)
+                        .font(.subheadline.weight(.medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                Text(parts.time)
+                    .lockboxTimeHero()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            } else {
+                Text("Opening time unavailable")
+                    .font(.subheadline.weight(.medium))
+                    .multilineTextAlignment(.center)
+            }
+        }
+    }
+
+    /// Accessibility-size fallback for the circle: the same content as plain text.
+    @ViewBuilder
+    private var endText: some View {
+        if let end = coordinator.activeLockEnd {
+            VStack(spacing: 4) {
+                Text("until").font(.subheadline).foregroundStyle(LockboxTheme.textSecondary)
+                Text(RuntimeTimeFormat.string(end, now: now))
+                    .lockboxTimeHero()
+                    .foregroundStyle(semanticColor)
+                    .multilineTextAlignment(.center)
+            }
+        } else {
+            Text("Opening time unavailable")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(semanticColor)
+        }
+    }
+
     private var activeSummary: String {
-        let end = coordinator.activeLockEnd?.formatted(date: .abbreviated, time: .shortened) ?? "an unavailable time"
-        return "\(coordinator.activeLockTitle). Your protected time is underway. Opens \(end)."
+        if let end = coordinator.activeLockEnd {
+            return "Locked until \(RuntimeTimeFormat.string(end, now: now, style: .phrase))"
+        }
+        return "Opening time unavailable"
     }
 }
 
@@ -447,7 +778,7 @@ struct OperationalWarning: View {
             LockboxCard {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
                     .font(.subheadline)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(LockboxTheme.attention)
             }
         }
     }

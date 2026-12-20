@@ -1,4 +1,7 @@
 name: PhoneLockbox
+configFiles:
+  Debug: Config/Lockbox.xcconfig
+  Release: Config/Lockbox.xcconfig
 options:
   bundleIdPrefix: com.phone-lockbox
   deploymentTarget:
@@ -10,11 +13,12 @@ settings:
     SWIFT_VERSION: 6.0
     TARGETED_DEVICE_FAMILY: "1"
     MARKETING_VERSION: "0.1"
-    CURRENT_PROJECT_VERSION: "15"
-    DEVELOPMENT_TEAM: ""
+    CURRENT_PROJECT_VERSION: "28"
 packages:
   AmbientKit:
     path: AmbientKit
+  CompanionKit:
+    path: CompanionKit
 targets:
   PhoneLockbox:
     type: application
@@ -27,6 +31,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.phone-lockbox.app
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_ENTITLEMENTS: PhoneLockbox/PhoneLockbox.entitlements
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -42,9 +47,17 @@ targets:
             CFBundleURLName: com.phone-lockbox.app.quick-actions
             CFBundleURLSchemes:
               - phonelockbox
+          - CFBundleTypeRole: Viewer
+            CFBundleURLName: com.phone-lockbox.app.companion
+            CFBundleURLSchemes:
+              - phone-lockbox-companion
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        LockboxRelayBaseURL: $(LOCKBOX_RELAY_BASE_URL)
     dependencies:
       - sdk: AppIntents.framework
       - package: AmbientKit
+      - package: CompanionKit
       - target: LockboxLiveActivity
         embed: true
       - target: DeviceActivityMonitor
@@ -78,6 +91,19 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.phone-lockbox.tests
         GENERATE_INFOPLIST_FILE: YES
+  PhoneLockboxUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: PhoneLockboxUITests
+    dependencies:
+      - target: PhoneLockbox
+      - package: CompanionKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.phone-lockbox.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: PhoneLockbox
   DeviceActivityMonitor:
     type: app-extension
     platform: iOS
@@ -87,7 +113,6 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.phone-lockbox.app.monitor
-        DEVELOPMENT_TEAM: ""
         CODE_SIGN_ENTITLEMENTS: Extensions/DeviceActivityMonitor/PhoneLockboxMonitor.entitlements
         INFOPLIST_FILE: Extensions/DeviceActivityMonitor/Info.plist
         SKIP_INSTALL: YES
@@ -99,7 +124,6 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.phone-lockbox.app.shield-configuration
-        DEVELOPMENT_TEAM: ""
         CODE_SIGN_ENTITLEMENTS: Extensions/ShieldConfiguration/PhoneLockboxShieldConfiguration.entitlements
         INFOPLIST_FILE: Extensions/ShieldConfiguration/Info.plist
         SKIP_INSTALL: YES
@@ -111,7 +135,6 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.phone-lockbox.app.shield-action
-        DEVELOPMENT_TEAM: ""
         CODE_SIGN_ENTITLEMENTS: Extensions/ShieldAction/PhoneLockboxShieldAction.entitlements
         INFOPLIST_FILE: Extensions/ShieldAction/Info.plist
         SKIP_INSTALL: YES
@@ -121,6 +144,26 @@ schemes:
       targets:
         PhoneLockbox: all
         PhoneLockboxTests: [test]
+        PhoneLockboxUITests: [test]
     test:
       targets:
         - PhoneLockboxTests
+        # Review P2-4: PhoneLockboxUITests is deliberately NOT a test
+        # target of this scheme (tried `skipped: true` first — Xcode
+        # refused `-only-testing:PhoneLockboxUITests` against it with
+        # "isn't a member of the specified test plan or scheme", so a
+        # skipped testable does not actually make -only-testing override
+        # it in this Xcode version). It has its own PhoneLockboxUITests
+        # scheme below instead. A bare `xcodebuild test -scheme
+        # PhoneLockbox` therefore only ever runs PhoneLockboxTests and
+        # never needs a local relay. See docs/development.md for how to
+        # run the UI tests deliberately.
+
+  PhoneLockboxUITests:
+    build:
+      targets:
+        PhoneLockbox: all
+        PhoneLockboxUITests: [test]
+    test:
+      targets:
+        - PhoneLockboxUITests

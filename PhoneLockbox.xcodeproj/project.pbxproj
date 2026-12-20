@@ -7,49 +7,68 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		088C033D0B032FBAB0FD8661 /* CompanionKit in Frameworks */ = {isa = PBXBuildFile; productRef = 7BC707BB36F96F1716EB6078 /* CompanionKit */; };
+		08DDC0508DE485E4D352B1A1 /* PushWakeup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 109C1D957A28EED24028771F /* PushWakeup.swift */; };
+		0C13E07F5B3CC51AC769D237 /* RuntimeBedtimeSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EBE43C2FB2491C9445CB594 /* RuntimeBedtimeSummary.swift */; };
 		0C189D58217CC2903569661C /* TaskUnlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA87B2C4F7AA2CCAB95B4C8E /* TaskUnlock.swift */; };
+		1142FCBAD7848F41104ED94D /* RuntimeLockNowEnd.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4DAC39A24D55EBC011ECF17 /* RuntimeLockNowEnd.swift */; };
 		11E547E2AC773D395AB1A8B0 /* AmbientKit in Frameworks */ = {isa = PBXBuildFile; productRef = E7F924562C1BF347810FB1E2 /* AmbientKit */; };
 		127ADDDC4FEA5FDBC2DD4FE4 /* WeekendSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8620579F40C3F2C5B6160203 /* WeekendSchedule.swift */; };
+		166CDFBC59FEBF8288E52730 /* CustomEndSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36FC3E650007B7AFDA249484 /* CustomEndSheet.swift */; };
 		17598B5B002980E995147F58 /* RuntimeReconciliation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7952793659070B46EBB45F9 /* RuntimeReconciliation.swift */; };
 		1AA470923E10947EB3C5AF9D /* PhoneLockboxApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 097B1B604D6CC97CDE159FF4 /* PhoneLockboxApp.swift */; };
 		1E4089EC6B84BBFABE620B5C /* LockboxDesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17880F10A8F27005118FB199 /* LockboxDesignSystem.swift */; };
 		1F71388F46EA07CCFECAC97A /* AmbientKit in Frameworks */ = {isa = PBXBuildFile; productRef = 1DE0FD471013572C51A6819A /* AmbientKit */; };
 		23494126956EF970A155A522 /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8AA84BA279161D0EE0A8D766 /* AppIntents.framework */; };
 		23C86DA2E9CB4F4C0E6BCDD4 /* RuntimeReconciliation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7952793659070B46EBB45F9 /* RuntimeReconciliation.swift */; };
+		28B081DDB5CA9A1AFBB948B5 /* BedtimeScheduleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FD705A225F9961E26A15B2 /* BedtimeScheduleView.swift */; };
 		29FB4DAFD4FBC0B72B40C055 /* LockboxLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6755A170D9EDAE417B2C0F1B /* LockboxLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		2B3F75B0611C6C2B3E834F4A /* RuntimeLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63CC80C4BE9B395563C2E8F3 /* RuntimeLifecycle.swift */; };
 		3633D5BF5B4871E3827366BB /* QuickActionRouteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 007587A21F60E1CD46B8904F /* QuickActionRouteTests.swift */; };
 		3B6F59DFB0AF2A3FE981ADA3 /* LockboxActionButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 826324CE63A62A4F09367CED /* LockboxActionButtonStyle.swift */; };
 		3BF71E11E36B15B87F3A8489 /* ManualLockSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78CED1BE0B8B3D280E2024D3 /* ManualLockSheet.swift */; };
+		3D97F00C632DE197DABB5ADA /* CompanionPairingUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42E93866048FAF912545941E /* CompanionPairingUITests.swift */; };
 		3FE13D97D005D3CE6814399D /* LiveActivityAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D261660DEBCA6E1C2FF8E9AC /* LiveActivityAdapter.swift */; };
+		4114E7D6B542B1C01BDEFAA2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 92AA970C1250B549B20A4CC2 /* Assets.xcassets */; };
 		418D431200AFC6DF44F8C009 /* SafetyAssistant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30ECFB33D4B08F012D159089 /* SafetyAssistant.swift */; };
 		41DB07862A1BCD257453E327 /* SafetyAssistantView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55D8E754AE0F2FE5F835FD7A /* SafetyAssistantView.swift */; };
+		49E35480E7FB54C4BC714724 /* RuntimePresentationFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4F207CA09C5F6003C1CAE26 /* RuntimePresentationFormat.swift */; };
 		510B03F537735BC5AEE4AC36 /* ShieldActionExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58A23323CA52C8F731F9C7A5 /* ShieldActionExtension.swift */; };
 		51A9820C991E42AD46629222 /* LockboxLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E4A3DF2180D670EB4D4797 /* LockboxLiveActivity.swift */; };
+		597832E6332C73BAFAA93187 /* LockboxGroupedRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D09092936583A6C712EEE38 /* LockboxGroupedRows.swift */; };
 		59CB90B17139395DB570CC18 /* RuntimeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A18DD61A56A0008D92DF852 /* RuntimeStore.swift */; };
 		5ADEE07E4890FEAF3B14D23E /* WindDownNotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = E026C5A8D42118813801A7BD /* WindDownNotificationScheduler.swift */; };
 		5BA2378DAE132105F1E06BB4 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E023311398A901C00301F601 /* ContentView.swift */; };
 		5BE2CD0427061CC6F52A4F20 /* ShieldConfiguration.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E59EB47F2955DAEC4044A8AC /* ShieldConfiguration.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5C890F679FE0DDF9ED27069A /* QuickActionDeliveryGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35B60D69EAC39EAF9AEB813E /* QuickActionDeliveryGate.swift */; };
 		5E0E4133A5633F9B658EC1B4 /* RuntimeLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63CC80C4BE9B395563C2E8F3 /* RuntimeLifecycle.swift */; };
+		5E3D005538962498B5A980E9 /* PushNotificationSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3143467B1C6F67079D068218 /* PushNotificationSupport.swift */; };
 		5FE2806A4ED9CC173077DCBD /* RuntimeOccurrence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C17F5E249F0DE069410A50E /* RuntimeOccurrence.swift */; };
 		6080D7DA4E834C9154753BAD /* RuntimeContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CEC9D8444FC84540B265A76 /* RuntimeContracts.swift */; };
 		6173B7D5D61C14BF9AE6195E /* ShieldAction.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 46D1BDB824396E786A66CAEE /* ShieldAction.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		62C0853D0A0EFD859C73F999 /* GalleryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A49845AEC0FC73B3304327A /* GalleryViews.swift */; };
 		677800E8B1F6C2E0FE49B285 /* RuntimeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A18DD61A56A0008D92DF852 /* RuntimeStore.swift */; };
 		70590D325CF4567FB7A7B12C /* LockboxTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9DB33B46E0F54F4E879C95 /* LockboxTabView.swift */; };
+		71712AC150F2B3D3EFF4097F /* LockboxLockNowButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73119CE2E65C8A2DA4BA517A /* LockboxLockNowButton.swift */; };
 		73999F7904BC73C3342983E1 /* RecoveryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89B4D1E1419C0D1C0D5BEDA3 /* RecoveryView.swift */; };
 		7CD4DC55BA690B9BBCBC0782 /* RecoveryCommitment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 739B65DCD465C19A238A19BC /* RecoveryCommitment.swift */; };
 		809D1DF12F48C38A7E2A739F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09BBFF1E0F3CD2FA9C05F7B1 /* SettingsView.swift */; };
 		81CF62C2C3A9B00D6340C077 /* DiagnosticsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9188ECB9FC75CDE19E1D7C66 /* DiagnosticsSection.swift */; };
 		833EC0F23301FBB0DB10E7A4 /* RuntimeOccurrence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C17F5E249F0DE069410A50E /* RuntimeOccurrence.swift */; };
 		83D07AF54EC2BF47C0373B90 /* AmbientPrototypeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8125B6F17596AF6CA2C7E5E3 /* AmbientPrototypeView.swift */; };
+		85BFD3354126BF32C21AD857 /* PeopleDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A7E289694557E8BE16A6FB6 /* PeopleDisplay.swift */; };
+		89BEACFD002B3060099DEEF4 /* CompanionKit in Frameworks */ = {isa = PBXBuildFile; productRef = CA5530289D43786988907320 /* CompanionKit */; };
+		8A983F03BE66358FFF7FB8C5 /* CompanionPrototype.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25549C84BD7B9E98279D4F05 /* CompanionPrototype.swift */; };
+		8C383C805AE1631C70740341 /* LockboxPeopleComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B171C185CF25CB38D3133166 /* LockboxPeopleComponents.swift */; };
+		8F6E8704D0111B34CD9C7FCE /* RuntimeBedtimeSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EBE43C2FB2491C9445CB594 /* RuntimeBedtimeSummary.swift */; };
 		92A6E33D92356CC70A15EED4 /* RuntimeContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CEC9D8444FC84540B265A76 /* RuntimeContracts.swift */; };
+		9384D305C15109965CCB7414 /* RuntimePresentationFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4F207CA09C5F6003C1CAE26 /* RuntimePresentationFormat.swift */; };
 		98EFB0DC3FE2850EFCE64059 /* QuickActionRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3FA67C4DA663F1CF7397DB2 /* QuickActionRoute.swift */; };
 		9FF6D3EF0DB2A752649AEE0A /* ShieldConfigurationExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F9A2F803B335F1F67F65C48 /* ShieldConfigurationExtension.swift */; };
 		A5041E1560903C6CE7A3BC4C /* GalleryModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15617864C3787EEB6026FE8B /* GalleryModel.swift */; };
 		A6B54197F91197D40CA7C41A /* RuntimeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B313DF1E9CA9394B7726F7D2 /* RuntimeEngine.swift */; };
 		AE5D9BA60885B38A0B0AAF8E /* ScreenTimeCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E580F79F1272AAA3D31EA339 /* ScreenTimeCoordinator.swift */; };
+		B2F831A7C4E52EAD729F3C94 /* RuntimeFriendRelease.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8BC534F2BEB0290BAFBA119 /* RuntimeFriendRelease.swift */; };
 		B3CC6F984D164E57CF206DA4 /* PeopleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21D938BBE7A7D516BD85A479 /* PeopleView.swift */; };
 		B4EEA8A51B9A187E1BCD7A80 /* QuickActionDeliveryBroker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 275E0C2CA974AD242E8BC60D /* QuickActionDeliveryBroker.swift */; };
 		B55944F134064144A9BB1053 /* ConfigurationEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9746913D93B7318DD03F296D /* ConfigurationEditorView.swift */; };
@@ -57,12 +76,21 @@
 		BB7637BA2C018430BA4867D6 /* RecoveryCommitment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 739B65DCD465C19A238A19BC /* RecoveryCommitment.swift */; };
 		C3B35F44F0F294482788153D /* RuntimeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B313DF1E9CA9394B7726F7D2 /* RuntimeEngine.swift */; };
 		CC7FACFAFEEBA8A8C4901727 /* GalleryTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C84197D5D974050762C5DC97 /* GalleryTheme.swift */; };
+		CC90D618CF96569563C9FA4A /* RuntimeLockNowEnd.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4DAC39A24D55EBC011ECF17 /* RuntimeLockNowEnd.swift */; };
+		CE64409932253EE99055B4B3 /* CompanionLocalRelayFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5757EE1107DB6E18920EE73D /* CompanionLocalRelayFlowTests.swift */; };
+		CEC52204197EB5875102907F /* RuntimeFriendRelease.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8BC534F2BEB0290BAFBA119 /* RuntimeFriendRelease.swift */; };
+		D5B2284D818113D61BF8D5D8 /* IssuedInviteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64231289C6D39E0A1CBB6D2B /* IssuedInviteStore.swift */; };
+		D853158CBDB8A43B030AA065 /* CompanionPairingV3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65A0B225BE4252E6CF870F25 /* CompanionPairingV3Tests.swift */; };
 		DB438E3AC6D2DF398CE5E6FF /* LockboxPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4937C609973AA395FE5785C2 /* LockboxPolicy.swift */; };
 		E1D349757CE70CDEC1E006F2 /* QuickActionIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26ED6896A4C96EDDD895D840 /* QuickActionIntents.swift */; };
 		E4EE663BF81E00D83BB7D66D /* DeviceActivityMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F6EF44BFEBA1EE4A99CD19FD /* DeviceActivityMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		E854B4450F9000E678BA44DE /* LockboxPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA4CB4D6D238F6AEA6AC0064 /* LockboxPolicyTests.swift */; };
+		EE9DA6E228EF2D19028C2BDB /* FriendReleaseWiringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4650F26E0577E9256ABF1BD4 /* FriendReleaseWiringTests.swift */; };
+		EF06EFD04B89EBB77FE93757 /* PeopleDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A7E289694557E8BE16A6FB6 /* PeopleDisplay.swift */; };
 		F0396C945F9466D0DFCC935B /* QuickActionPendingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 544AD899BF38CEE7D2D964D5 /* QuickActionPendingStore.swift */; };
 		F234C577D935B71999353749 /* MonitorExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7F44B15683DBC4D4CC9AE5C /* MonitorExtension.swift */; };
+		F282EB9F3E9120ED651BA39C /* CompanionCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C8018D6A26EC0E688140EDC /* CompanionCoordinator.swift */; };
+		F7A4CD4266055A0EAFF7C16A /* LockboxSettingsRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB37FF6EACE66B63E83C64C9 /* LockboxSettingsRows.swift */; };
 		F928AA64045DED8055DF1333 /* GalleryComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B8EB8ACECE3933AFE77F458 /* GalleryComponents.swift */; };
 /* End PBXBuildFile section */
 
@@ -73,6 +101,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = F66D6A79BE883D6D6C106EDE;
 			remoteInfo = DeviceActivityMonitor;
+		};
+		4CE55D3148D459DF18E4FBCF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F33BEA23656C8E82170CB226 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DC655A074B817D0C4E958D40;
+			remoteInfo = PhoneLockbox;
 		};
 		66E215E6BC95F41BC0CC2154 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -126,33 +161,47 @@
 		031A0194F4EAE8469F21A57E /* PhoneLockbox.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PhoneLockbox.entitlements; sourceTree = "<group>"; };
 		097B1B604D6CC97CDE159FF4 /* PhoneLockboxApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneLockboxApp.swift; sourceTree = "<group>"; };
 		09BBFF1E0F3CD2FA9C05F7B1 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		0C8018D6A26EC0E688140EDC /* CompanionCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionCoordinator.swift; sourceTree = "<group>"; };
 		0D9DB33B46E0F54F4E879C95 /* LockboxTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockboxTabView.swift; sourceTree = "<group>"; };
+		109C1D957A28EED24028771F /* PushWakeup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushWakeup.swift; sourceTree = "<group>"; };
 		12CBE4AE757AB595A56B246A /* PhoneLockboxShieldAction.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PhoneLockboxShieldAction.entitlements; sourceTree = "<group>"; };
 		15617864C3787EEB6026FE8B /* GalleryModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryModel.swift; sourceTree = "<group>"; };
 		17880F10A8F27005118FB199 /* LockboxDesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockboxDesignSystem.swift; sourceTree = "<group>"; };
 		21D938BBE7A7D516BD85A479 /* PeopleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeopleView.swift; sourceTree = "<group>"; };
+		25549C84BD7B9E98279D4F05 /* CompanionPrototype.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionPrototype.swift; sourceTree = "<group>"; };
 		26ED6896A4C96EDDD895D840 /* QuickActionIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickActionIntents.swift; sourceTree = "<group>"; };
 		275E0C2CA974AD242E8BC60D /* QuickActionDeliveryBroker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickActionDeliveryBroker.swift; sourceTree = "<group>"; };
 		2A5D95C14D31DEE7B354AE57 /* PhoneLockboxShieldConfiguration.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PhoneLockboxShieldConfiguration.entitlements; sourceTree = "<group>"; };
 		2CEC9D8444FC84540B265A76 /* RuntimeContracts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeContracts.swift; sourceTree = "<group>"; };
 		30ECFB33D4B08F012D159089 /* SafetyAssistant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafetyAssistant.swift; sourceTree = "<group>"; };
+		3143467B1C6F67079D068218 /* PushNotificationSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushNotificationSupport.swift; sourceTree = "<group>"; };
 		35B60D69EAC39EAF9AEB813E /* QuickActionDeliveryGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickActionDeliveryGate.swift; sourceTree = "<group>"; };
+		36FC3E650007B7AFDA249484 /* CustomEndSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomEndSheet.swift; sourceTree = "<group>"; };
+		42E93866048FAF912545941E /* CompanionPairingUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionPairingUITests.swift; sourceTree = "<group>"; };
+		4650F26E0577E9256ABF1BD4 /* FriendReleaseWiringTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendReleaseWiringTests.swift; sourceTree = "<group>"; };
 		46D1BDB824396E786A66CAEE /* ShieldAction.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = ShieldAction.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		4937C609973AA395FE5785C2 /* LockboxPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockboxPolicy.swift; sourceTree = "<group>"; };
 		4A18DD61A56A0008D92DF852 /* RuntimeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeStore.swift; sourceTree = "<group>"; };
+		4A7E289694557E8BE16A6FB6 /* PeopleDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeopleDisplay.swift; sourceTree = "<group>"; };
 		4C17F5E249F0DE069410A50E /* RuntimeOccurrence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeOccurrence.swift; sourceTree = "<group>"; };
+		4D09092936583A6C712EEE38 /* LockboxGroupedRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockboxGroupedRows.swift; sourceTree = "<group>"; };
 		4FC89584D6D8DB677376C818 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		544AD899BF38CEE7D2D964D5 /* QuickActionPendingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickActionPendingStore.swift; sourceTree = "<group>"; };
 		55D8E754AE0F2FE5F835FD7A /* SafetyAssistantView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafetyAssistantView.swift; sourceTree = "<group>"; };
+		5757EE1107DB6E18920EE73D /* CompanionLocalRelayFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionLocalRelayFlowTests.swift; sourceTree = "<group>"; };
 		58A23323CA52C8F731F9C7A5 /* ShieldActionExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldActionExtension.swift; sourceTree = "<group>"; };
 		5A49845AEC0FC73B3304327A /* GalleryViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryViews.swift; sourceTree = "<group>"; };
+		5E4B15BB963F5AFDBC0FF280 /* Lockbox.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Lockbox.xcconfig; sourceTree = "<group>"; };
 		63CC80C4BE9B395563C2E8F3 /* RuntimeLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeLifecycle.swift; sourceTree = "<group>"; };
+		64231289C6D39E0A1CBB6D2B /* IssuedInviteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssuedInviteStore.swift; sourceTree = "<group>"; };
+		65A0B225BE4252E6CF870F25 /* CompanionPairingV3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionPairingV3Tests.swift; sourceTree = "<group>"; };
 		6755A170D9EDAE417B2C0F1B /* LockboxLiveActivity.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LockboxLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		67DB89A18388EAA81743EAEE /* PhoneLockboxTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PhoneLockboxTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		68BD59D904BD226107FFF407 /* AmbientKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = AmbientKit; path = AmbientKit; sourceTree = SOURCE_ROOT; };
 		6C099D0A5597DB986D40F6F5 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		6F9A2F803B335F1F67F65C48 /* ShieldConfigurationExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldConfigurationExtension.swift; sourceTree = "<group>"; };
 		71235E9EB67E16A1A111F82F /* PhoneLockboxMonitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PhoneLockboxMonitor.entitlements; sourceTree = "<group>"; };
+		73119CE2E65C8A2DA4BA517A /* LockboxLockNowButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockboxLockNowButton.swift; sourceTree = "<group>"; };
 		739B65DCD465C19A238A19BC /* RecoveryCommitment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryCommitment.swift; sourceTree = "<group>"; };
 		78CED1BE0B8B3D280E2024D3 /* ManualLockSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualLockSheet.swift; sourceTree = "<group>"; };
 		7B8EB8ACECE3933AFE77F458 /* GalleryComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryComponents.swift; sourceTree = "<group>"; };
@@ -161,35 +210,54 @@
 		8620579F40C3F2C5B6160203 /* WeekendSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekendSchedule.swift; sourceTree = "<group>"; };
 		89B4D1E1419C0D1C0D5BEDA3 /* RecoveryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryView.swift; sourceTree = "<group>"; };
 		8AA84BA279161D0EE0A8D766 /* AppIntents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppIntents.framework; path = System/Library/Frameworks/AppIntents.framework; sourceTree = SDKROOT; };
+		8EBE43C2FB2491C9445CB594 /* RuntimeBedtimeSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeBedtimeSummary.swift; sourceTree = "<group>"; };
 		9188ECB9FC75CDE19E1D7C66 /* DiagnosticsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsSection.swift; sourceTree = "<group>"; };
+		92AA970C1250B549B20A4CC2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		96DADA707D1D0A3DA8934C5A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		9746913D93B7318DD03F296D /* ConfigurationEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigurationEditorView.swift; sourceTree = "<group>"; };
 		A7E4A3DF2180D670EB4D4797 /* LockboxLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockboxLiveActivity.swift; sourceTree = "<group>"; };
+		A8BC534F2BEB0290BAFBA119 /* RuntimeFriendRelease.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeFriendRelease.swift; sourceTree = "<group>"; };
+		AB37FF6EACE66B63E83C64C9 /* LockboxSettingsRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockboxSettingsRows.swift; sourceTree = "<group>"; };
+		B171C185CF25CB38D3133166 /* LockboxPeopleComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockboxPeopleComponents.swift; sourceTree = "<group>"; };
 		B313DF1E9CA9394B7726F7D2 /* RuntimeEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeEngine.swift; sourceTree = "<group>"; };
 		C3FA67C4DA663F1CF7397DB2 /* QuickActionRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickActionRoute.swift; sourceTree = "<group>"; };
+		C41183FEBCF8FC46750C86D9 /* PhoneLockboxUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PhoneLockboxUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C7F44B15683DBC4D4CC9AE5C /* MonitorExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonitorExtension.swift; sourceTree = "<group>"; };
 		C84197D5D974050762C5DC97 /* GalleryTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryTheme.swift; sourceTree = "<group>"; };
 		D261660DEBCA6E1C2FF8E9AC /* LiveActivityAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityAdapter.swift; sourceTree = "<group>"; };
 		D7952793659070B46EBB45F9 /* RuntimeReconciliation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeReconciliation.swift; sourceTree = "<group>"; };
+		D9C849A3142C137F0D369801 /* CompanionKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CompanionKit; path = CompanionKit; sourceTree = SOURCE_ROOT; };
 		DAAFE2A2EFA49C4B24EEFF18 /* PhoneLockbox.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PhoneLockbox.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E023311398A901C00301F601 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		E026C5A8D42118813801A7BD /* WindDownNotificationScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindDownNotificationScheduler.swift; sourceTree = "<group>"; };
+		E4DAC39A24D55EBC011ECF17 /* RuntimeLockNowEnd.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeLockNowEnd.swift; sourceTree = "<group>"; };
+		E4F207CA09C5F6003C1CAE26 /* RuntimePresentationFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimePresentationFormat.swift; sourceTree = "<group>"; };
 		E580F79F1272AAA3D31EA339 /* ScreenTimeCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeCoordinator.swift; sourceTree = "<group>"; };
 		E59EB47F2955DAEC4044A8AC /* ShieldConfiguration.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = ShieldConfiguration.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		EA4CB4D6D238F6AEA6AC0064 /* LockboxPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockboxPolicyTests.swift; sourceTree = "<group>"; };
 		EA87B2C4F7AA2CCAB95B4C8E /* TaskUnlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskUnlock.swift; sourceTree = "<group>"; };
 		EEBD10CE146B8CFE69F289B7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		F1FD705A225F9961E26A15B2 /* BedtimeScheduleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BedtimeScheduleView.swift; sourceTree = "<group>"; };
 		F6EF44BFEBA1EE4A99CD19FD /* DeviceActivityMonitor.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = DeviceActivityMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		FD7EAD64CE254E9C86D2BB8E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		3690A7F0BF556FBD89D03B5A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				088C033D0B032FBAB0FD8661 /* CompanionKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		7DBD9B76A002C78D73239016 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				23494126956EF970A155A522 /* AppIntents.framework in Frameworks */,
 				11E547E2AC773D395AB1A8B0 /* AmbientKit in Frameworks */,
+				89BEACFD002B3060099DEEF4 /* CompanionKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -224,9 +292,21 @@
 			path = ShieldConfiguration;
 			sourceTree = "<group>";
 		};
+		1490622C9545B1DECC670351 /* Companion */ = {
+			isa = PBXGroup;
+			children = (
+				0C8018D6A26EC0E688140EDC /* CompanionCoordinator.swift */,
+				25549C84BD7B9E98279D4F05 /* CompanionPrototype.swift */,
+				64231289C6D39E0A1CBB6D2B /* IssuedInviteStore.swift */,
+				3143467B1C6F67079D068218 /* PushNotificationSupport.swift */,
+			);
+			path = Companion;
+			sourceTree = "<group>";
+		};
 		1E576EE0A7803C3DC49958D3 /* PhoneLockbox */ = {
 			isa = PBXGroup;
 			children = (
+				92AA970C1250B549B20A4CC2 /* Assets.xcassets */,
 				E023311398A901C00301F601 /* ContentView.swift */,
 				FD7EAD64CE254E9C86D2BB8E /* Info.plist */,
 				031A0194F4EAE8469F21A57E /* PhoneLockbox.entitlements */,
@@ -234,6 +314,7 @@
 				89B4D1E1419C0D1C0D5BEDA3 /* RecoveryView.swift */,
 				E580F79F1272AAA3D31EA339 /* ScreenTimeCoordinator.swift */,
 				094C1C83EAEA5D4F5C0017A6 /* Ambient */,
+				1490622C9545B1DECC670351 /* Companion */,
 				99E729940E68111620073684 /* DesignGallery */,
 				2220B579BB10A3C7F0F9CA79 /* DesignSystem */,
 				6DE86A7A953F5C21A1AE155A /* Policy */,
@@ -247,6 +328,10 @@
 			isa = PBXGroup;
 			children = (
 				17880F10A8F27005118FB199 /* LockboxDesignSystem.swift */,
+				4D09092936583A6C712EEE38 /* LockboxGroupedRows.swift */,
+				73119CE2E65C8A2DA4BA517A /* LockboxLockNowButton.swift */,
+				B171C185CF25CB38D3133166 /* LockboxPeopleComponents.swift */,
+				AB37FF6EACE66B63E83C64C9 /* LockboxSettingsRows.swift */,
 			);
 			path = DesignSystem;
 			sourceTree = "<group>";
@@ -254,10 +339,12 @@
 		39F4C57E8A4CA54532DC99BA = {
 			isa = PBXGroup;
 			children = (
+				51BFC70D3063244502A1FBE6 /* Config */,
 				A2E4B0392F525B9F4E4FDF46 /* Extensions */,
 				3D690A013CC84A9707CF502B /* Packages */,
 				1E576EE0A7803C3DC49958D3 /* PhoneLockbox */,
 				5A805F511DE7EFE8BF45461A /* PhoneLockboxTests */,
+				3E3BDD0296419DEFED991231 /* PhoneLockboxUITests */,
 				668EAC9BEB1B6AC61D66A42B /* Shared */,
 				3F8A21DF220688BEA1CB532C /* Frameworks */,
 				EE86C591005E874BF15F02A8 /* Products */,
@@ -268,8 +355,17 @@
 			isa = PBXGroup;
 			children = (
 				68BD59D904BD226107FFF407 /* AmbientKit */,
+				D9C849A3142C137F0D369801 /* CompanionKit */,
 			);
 			name = Packages;
+			sourceTree = "<group>";
+		};
+		3E3BDD0296419DEFED991231 /* PhoneLockboxUITests */ = {
+			isa = PBXGroup;
+			children = (
+				42E93866048FAF912545941E /* CompanionPairingUITests.swift */,
+			);
+			path = PhoneLockboxUITests;
 			sourceTree = "<group>";
 		};
 		3F8A21DF220688BEA1CB532C /* Frameworks */ = {
@@ -290,9 +386,20 @@
 			path = DeviceActivityMonitor;
 			sourceTree = "<group>";
 		};
+		51BFC70D3063244502A1FBE6 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				5E4B15BB963F5AFDBC0FF280 /* Lockbox.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
 		5A805F511DE7EFE8BF45461A /* PhoneLockboxTests */ = {
 			isa = PBXGroup;
 			children = (
+				5757EE1107DB6E18920EE73D /* CompanionLocalRelayFlowTests.swift */,
+				65A0B225BE4252E6CF870F25 /* CompanionPairingV3Tests.swift */,
+				4650F26E0577E9256ABF1BD4 /* FriendReleaseWiringTests.swift */,
 				EA4CB4D6D238F6AEA6AC0064 /* LockboxPolicyTests.swift */,
 				007587A21F60E1CD46B8904F /* QuickActionRouteTests.swift */,
 			);
@@ -302,11 +409,16 @@
 		668EAC9BEB1B6AC61D66A42B /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				4A7E289694557E8BE16A6FB6 /* PeopleDisplay.swift */,
 				739B65DCD465C19A238A19BC /* RecoveryCommitment.swift */,
+				8EBE43C2FB2491C9445CB594 /* RuntimeBedtimeSummary.swift */,
 				2CEC9D8444FC84540B265A76 /* RuntimeContracts.swift */,
 				B313DF1E9CA9394B7726F7D2 /* RuntimeEngine.swift */,
+				A8BC534F2BEB0290BAFBA119 /* RuntimeFriendRelease.swift */,
 				63CC80C4BE9B395563C2E8F3 /* RuntimeLifecycle.swift */,
+				E4DAC39A24D55EBC011ECF17 /* RuntimeLockNowEnd.swift */,
 				4C17F5E249F0DE069410A50E /* RuntimeOccurrence.swift */,
+				E4F207CA09C5F6003C1CAE26 /* RuntimePresentationFormat.swift */,
 				D7952793659070B46EBB45F9 /* RuntimeReconciliation.swift */,
 				4A18DD61A56A0008D92DF852 /* RuntimeStore.swift */,
 				30ECFB33D4B08F012D159089 /* SafetyAssistant.swift */,
@@ -318,6 +430,7 @@
 			isa = PBXGroup;
 			children = (
 				4937C609973AA395FE5785C2 /* LockboxPolicy.swift */,
+				109C1D957A28EED24028771F /* PushWakeup.swift */,
 				EA87B2C4F7AA2CCAB95B4C8E /* TaskUnlock.swift */,
 				8620579F40C3F2C5B6160203 /* WeekendSchedule.swift */,
 			);
@@ -327,7 +440,9 @@
 		713A10BF127B54AEC27D1857 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				F1FD705A225F9961E26A15B2 /* BedtimeScheduleView.swift */,
 				9746913D93B7318DD03F296D /* ConfigurationEditorView.swift */,
+				36FC3E650007B7AFDA249484 /* CustomEndSheet.swift */,
 				9188ECB9FC75CDE19E1D7C66 /* DiagnosticsSection.swift */,
 				826324CE63A62A4F09367CED /* LockboxActionButtonStyle.swift */,
 				0D9DB33B46E0F54F4E879C95 /* LockboxTabView.swift */,
@@ -399,6 +514,7 @@
 				6755A170D9EDAE417B2C0F1B /* LockboxLiveActivity.appex */,
 				DAAFE2A2EFA49C4B24EEFF18 /* PhoneLockbox.app */,
 				67DB89A18388EAA81743EAEE /* PhoneLockboxTests.xctest */,
+				C41183FEBCF8FC46750C86D9 /* PhoneLockboxUITests.xctest */,
 				46D1BDB824396E786A66CAEE /* ShieldAction.appex */,
 				E59EB47F2955DAEC4044A8AC /* ShieldConfiguration.appex */,
 			);
@@ -444,6 +560,26 @@
 			productReference = 6755A170D9EDAE417B2C0F1B /* LockboxLiveActivity.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		819A252A1AE7368129DFDE3D /* PhoneLockboxUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4D1003826D0B5E2541C2EB9E /* Build configuration list for PBXNativeTarget "PhoneLockboxUITests" */;
+			buildPhases = (
+				9AA9346E2B88B8ECEC7AC1CA /* Sources */,
+				3690A7F0BF556FBD89D03B5A /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				66B2BBDB6E739893C43445B8 /* PBXTargetDependency */,
+			);
+			name = PhoneLockboxUITests;
+			packageProductDependencies = (
+				7BC707BB36F96F1716EB6078 /* CompanionKit */,
+			);
+			productName = PhoneLockboxUITests;
+			productReference = C41183FEBCF8FC46750C86D9 /* PhoneLockboxUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		92FAA9EE2131E7C538F5413B /* ShieldConfiguration */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 82B4C01BEA166BFC10AF65FE /* Build configuration list for PBXNativeTarget "ShieldConfiguration" */;
@@ -466,6 +602,7 @@
 			buildConfigurationList = 4669D1AB924D06B8D48D493D /* Build configuration list for PBXNativeTarget "PhoneLockbox" */;
 			buildPhases = (
 				36C7249A0BAD34D23F9CB3F3 /* Sources */,
+				AAF46379C3C404E892A6357F /* Resources */,
 				7DBD9B76A002C78D73239016 /* Frameworks */,
 				9D2F0F0A5B056AC4AE1D2F06 /* Embed Foundation Extensions */,
 			);
@@ -480,6 +617,7 @@
 			name = PhoneLockbox;
 			packageProductDependencies = (
 				E7F924562C1BF347810FB1E2 /* AmbientKit */,
+				CA5530289D43786988907320 /* CompanionKit */,
 			);
 			productName = PhoneLockbox;
 			productReference = DAAFE2A2EFA49C4B24EEFF18 /* PhoneLockbox.app */;
@@ -535,6 +673,10 @@
 					28156E4257A337B9E15D07BE = {
 						DevelopmentTeam = "";
 					};
+					819A252A1AE7368129DFDE3D = {
+						DevelopmentTeam = "";
+						TestTargetID = DC655A074B817D0C4E958D40;
+					};
 					92FAA9EE2131E7C538F5413B = {
 						DevelopmentTeam = "";
 					};
@@ -560,6 +702,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				5FE544809D3FEBB84D3F25B1 /* XCLocalSwiftPackageReference "AmbientKit" */,
+				2BF06B606E37B43E28D00848 /* XCLocalSwiftPackageReference "CompanionKit" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = EE86C591005E874BF15F02A8 /* Products */;
@@ -569,6 +712,7 @@
 				DC655A074B817D0C4E958D40 /* PhoneLockbox */,
 				28156E4257A337B9E15D07BE /* LockboxLiveActivity */,
 				FF2BEF98104BE5573573C6A7 /* PhoneLockboxTests */,
+				819A252A1AE7368129DFDE3D /* PhoneLockboxUITests */,
 				F66D6A79BE883D6D6C106EDE /* DeviceActivityMonitor */,
 				92FAA9EE2131E7C538F5413B /* ShieldConfiguration */,
 				096093E824BB9C3B3F2A47C2 /* ShieldAction */,
@@ -576,17 +720,33 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		AAF46379C3C404E892A6357F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4114E7D6B542B1C01BDEFAA2 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		252035180041AB3E77D443F9 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				F234C577D935B71999353749 /* MonitorExtension.swift in Sources */,
+				EF06EFD04B89EBB77FE93757 /* PeopleDisplay.swift in Sources */,
 				7CD4DC55BA690B9BBCBC0782 /* RecoveryCommitment.swift in Sources */,
+				8F6E8704D0111B34CD9C7FCE /* RuntimeBedtimeSummary.swift in Sources */,
 				92A6E33D92356CC70A15EED4 /* RuntimeContracts.swift in Sources */,
 				C3B35F44F0F294482788153D /* RuntimeEngine.swift in Sources */,
+				B2F831A7C4E52EAD729F3C94 /* RuntimeFriendRelease.swift in Sources */,
 				2B3F75B0611C6C2B3E834F4A /* RuntimeLifecycle.swift in Sources */,
+				1142FCBAD7848F41104ED94D /* RuntimeLockNowEnd.swift in Sources */,
 				5FE2806A4ED9CC173077DCBD /* RuntimeOccurrence.swift in Sources */,
+				9384D305C15109965CCB7414 /* RuntimePresentationFormat.swift in Sources */,
 				23C86DA2E9CB4F4C0E6BCDD4 /* RuntimeReconciliation.swift in Sources */,
 				677800E8B1F6C2E0FE49B285 /* RuntimeStore.swift in Sources */,
 				B8E5C2B192EDAF29362FF438 /* SafetyAssistant.swift in Sources */,
@@ -598,21 +758,33 @@
 			buildActionMask = 2147483647;
 			files = (
 				83D07AF54EC2BF47C0373B90 /* AmbientPrototypeView.swift in Sources */,
+				28B081DDB5CA9A1AFBB948B5 /* BedtimeScheduleView.swift in Sources */,
+				F282EB9F3E9120ED651BA39C /* CompanionCoordinator.swift in Sources */,
+				8A983F03BE66358FFF7FB8C5 /* CompanionPrototype.swift in Sources */,
 				B55944F134064144A9BB1053 /* ConfigurationEditorView.swift in Sources */,
 				5BA2378DAE132105F1E06BB4 /* ContentView.swift in Sources */,
+				166CDFBC59FEBF8288E52730 /* CustomEndSheet.swift in Sources */,
 				81CF62C2C3A9B00D6340C077 /* DiagnosticsSection.swift in Sources */,
 				F928AA64045DED8055DF1333 /* GalleryComponents.swift in Sources */,
 				A5041E1560903C6CE7A3BC4C /* GalleryModel.swift in Sources */,
 				CC7FACFAFEEBA8A8C4901727 /* GalleryTheme.swift in Sources */,
 				62C0853D0A0EFD859C73F999 /* GalleryViews.swift in Sources */,
+				D5B2284D818113D61BF8D5D8 /* IssuedInviteStore.swift in Sources */,
 				3FE13D97D005D3CE6814399D /* LiveActivityAdapter.swift in Sources */,
 				3B6F59DFB0AF2A3FE981ADA3 /* LockboxActionButtonStyle.swift in Sources */,
 				1E4089EC6B84BBFABE620B5C /* LockboxDesignSystem.swift in Sources */,
+				597832E6332C73BAFAA93187 /* LockboxGroupedRows.swift in Sources */,
+				71712AC150F2B3D3EFF4097F /* LockboxLockNowButton.swift in Sources */,
+				8C383C805AE1631C70740341 /* LockboxPeopleComponents.swift in Sources */,
 				DB438E3AC6D2DF398CE5E6FF /* LockboxPolicy.swift in Sources */,
+				F7A4CD4266055A0EAFF7C16A /* LockboxSettingsRows.swift in Sources */,
 				70590D325CF4567FB7A7B12C /* LockboxTabView.swift in Sources */,
 				3BF71E11E36B15B87F3A8489 /* ManualLockSheet.swift in Sources */,
+				85BFD3354126BF32C21AD857 /* PeopleDisplay.swift in Sources */,
 				B3CC6F984D164E57CF206DA4 /* PeopleView.swift in Sources */,
 				1AA470923E10947EB3C5AF9D /* PhoneLockboxApp.swift in Sources */,
+				5E3D005538962498B5A980E9 /* PushNotificationSupport.swift in Sources */,
+				08DDC0508DE485E4D352B1A1 /* PushWakeup.swift in Sources */,
 				B4EEA8A51B9A187E1BCD7A80 /* QuickActionDeliveryBroker.swift in Sources */,
 				5C890F679FE0DDF9ED27069A /* QuickActionDeliveryGate.swift in Sources */,
 				E1D349757CE70CDEC1E006F2 /* QuickActionIntents.swift in Sources */,
@@ -620,10 +792,14 @@
 				98EFB0DC3FE2850EFCE64059 /* QuickActionRoute.swift in Sources */,
 				BB7637BA2C018430BA4867D6 /* RecoveryCommitment.swift in Sources */,
 				73999F7904BC73C3342983E1 /* RecoveryView.swift in Sources */,
+				0C13E07F5B3CC51AC769D237 /* RuntimeBedtimeSummary.swift in Sources */,
 				6080D7DA4E834C9154753BAD /* RuntimeContracts.swift in Sources */,
 				A6B54197F91197D40CA7C41A /* RuntimeEngine.swift in Sources */,
+				CEC52204197EB5875102907F /* RuntimeFriendRelease.swift in Sources */,
 				5E0E4133A5633F9B658EC1B4 /* RuntimeLifecycle.swift in Sources */,
+				CC90D618CF96569563C9FA4A /* RuntimeLockNowEnd.swift in Sources */,
 				833EC0F23301FBB0DB10E7A4 /* RuntimeOccurrence.swift in Sources */,
+				49E35480E7FB54C4BC714724 /* RuntimePresentationFormat.swift in Sources */,
 				17598B5B002980E995147F58 /* RuntimeReconciliation.swift in Sources */,
 				59CB90B17139395DB570CC18 /* RuntimeStore.swift in Sources */,
 				418D431200AFC6DF44F8C009 /* SafetyAssistant.swift in Sources */,
@@ -644,10 +820,21 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		9AA9346E2B88B8ECEC7AC1CA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3D97F00C632DE197DABB5ADA /* CompanionPairingUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		B09C351E3794553919034A0E /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CE64409932253EE99055B4B3 /* CompanionLocalRelayFlowTests.swift in Sources */,
+				D853158CBDB8A43B030AA065 /* CompanionPairingV3Tests.swift in Sources */,
+				EE9DA6E228EF2D19028C2BDB /* FriendReleaseWiringTests.swift in Sources */,
 				E854B4450F9000E678BA44DE /* LockboxPolicyTests.swift in Sources */,
 				3633D5BF5B4871E3827366BB /* QuickActionRouteTests.swift in Sources */,
 			);
@@ -687,6 +874,11 @@
 			target = DC655A074B817D0C4E958D40 /* PhoneLockbox */;
 			targetProxy = 66E215E6BC95F41BC0CC2154 /* PBXContainerItemProxy */;
 		};
+		66B2BBDB6E739893C43445B8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DC655A074B817D0C4E958D40 /* PhoneLockbox */;
+			targetProxy = 4CE55D3148D459DF18E4FBCF /* PBXContainerItemProxy */;
+		};
 		7C8108ED357E96F9980A5BB1 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 096093E824BB9C3B3F2A47C2 /* ShieldAction */;
@@ -721,7 +913,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Extensions/DeviceActivityMonitor/PhoneLockboxMonitor.entitlements;
-				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = Extensions/DeviceActivityMonitor/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -739,7 +930,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Extensions/ShieldConfiguration/PhoneLockboxShieldConfiguration.entitlements;
-				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = Extensions/ShieldConfiguration/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -757,7 +947,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Extensions/ShieldAction/PhoneLockboxShieldAction.entitlements;
-				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = Extensions/ShieldAction/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -788,11 +977,27 @@
 			};
 			name = Release;
 		};
+		82E0B7BE0A72FB7A4C893B4F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.phone-lockbox.uitests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = PhoneLockbox;
+			};
+			name = Release;
+		};
 		88D4E98401F3472921114676 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Extensions/ShieldAction/PhoneLockboxShieldAction.entitlements;
-				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = Extensions/ShieldAction/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -832,6 +1037,7 @@
 		};
 		972561B0DC388BA913F4A390 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5E4B15BB963F5AFDBC0FF280 /* Lockbox.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -864,9 +1070,8 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 15;
+				CURRENT_PROJECT_VERSION = 28;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -911,7 +1116,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Extensions/ShieldConfiguration/PhoneLockboxShieldConfiguration.entitlements;
-				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = Extensions/ShieldConfiguration/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -951,6 +1155,7 @@
 		};
 		C5B726D6C673B4453C4161DD /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5E4B15BB963F5AFDBC0FF280 /* Lockbox.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -983,9 +1188,8 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 15;
+				CURRENT_PROJECT_VERSION = 28;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -1016,6 +1220,23 @@
 			};
 			name = Debug;
 		};
+		C68910F142A62221A8B594B2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.phone-lockbox.uitests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = PhoneLockbox;
+			};
+			name = Debug;
+		};
 		CBEED0DDF56F18DDA6E359A5 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1037,7 +1258,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Extensions/DeviceActivityMonitor/PhoneLockboxMonitor.entitlements;
-				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = Extensions/DeviceActivityMonitor/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1068,6 +1288,15 @@
 			buildConfigurations = (
 				5E0CBFC67001536A0803069C /* Debug */,
 				88D4E98401F3472921114676 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		4D1003826D0B5E2541C2EB9E /* Build configuration list for PBXNativeTarget "PhoneLockboxUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C68910F142A62221A8B594B2 /* Debug */,
+				82E0B7BE0A72FB7A4C893B4F /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -1120,6 +1349,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		2BF06B606E37B43E28D00848 /* XCLocalSwiftPackageReference "CompanionKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = CompanionKit;
+		};
 		5FE544809D3FEBB84D3F25B1 /* XCLocalSwiftPackageReference "AmbientKit" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = AmbientKit;
@@ -1130,6 +1363,14 @@
 		1DE0FD471013572C51A6819A /* AmbientKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = AmbientKit;
+		};
+		7BC707BB36F96F1716EB6078 /* CompanionKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CompanionKit;
+		};
+		CA5530289D43786988907320 /* CompanionKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CompanionKit;
 		};
 		E7F924562C1BF347810FB1E2 /* AmbientKit */ = {
 			isa = XCSwiftPackageProductDependency;
