@@ -94,6 +94,10 @@ final class ScreenTimeCoordinator: ObservableObject {
     private let settingsStore = ManagedSettingsStore(named: ManagedSettingsStore.Name("phone-lockbox"))
     private let store: SharedRuntimeStore?
     private var document: RuntimeStoreDocument
+    /// Simulator-only design QA fixture. Always false on device builds; when
+    /// true the coordinator has no store and never touches DeviceActivity or
+    /// Managed Settings.
+    private let isDesignFixture: Bool
     private var storageError: String?
     /// A reconciliation failure remains visible until a later reconciliation
     /// succeeds; an unrelated successful UI action must not erase it.
@@ -1063,12 +1067,18 @@ final class ScreenTimeCoordinator: ObservableObject {
         var loadedStore: SharedRuntimeStore?
         var loadedDocument = RuntimeStoreDocument()
         var loadError: String?
-        do {
-            let shared = try SharedRuntimeStore(appGroupIdentifier: Self.appGroupIdentifier)
-            loadedStore = shared
-            loadedDocument = try shared.loadOrMigrate { try Self.legacyDocument() }
-            Self.removeLegacyDefaults()
-        } catch { loadError = error.localizedDescription }
+        let fixture = DesignFixture.fromLaunchArguments()
+        isDesignFixture = fixture != nil
+        if let fixture {
+            loadedDocument = fixture.document(now: clock())
+        } else {
+            do {
+                let shared = try SharedRuntimeStore(appGroupIdentifier: Self.appGroupIdentifier)
+                loadedStore = shared
+                loadedDocument = try shared.loadOrMigrate { try Self.legacyDocument() }
+                Self.removeLegacyDefaults()
+            } catch { loadError = error.localizedDescription }
+        }
         store = loadedStore
         storageError = loadError
         reconciliationError = nil
@@ -1089,6 +1099,10 @@ final class ScreenTimeCoordinator: ObservableObject {
         authorizationStatus = AuthorizationCenter.shared.authorizationStatus
         lastError = loadError ?? (loadedDocument.operationStatus.succeeded == false ? loadedDocument.operationStatus.detail : nil)
         recentDiagnostics = loadedDocument.diagnostics
+        if isDesignFixture {
+            authorizationStatus = .approved
+            return
+        }
         reconcileRegistration()
         reconcileManualRegistrationFromOS()
         retryInterruptedDailyRegistration()
@@ -1198,6 +1212,7 @@ final class ScreenTimeCoordinator: ObservableObject {
     }
 
     func refreshAuthorization() {
+        guard !isDesignFixture else { return }
         authorizationStatus = AuthorizationCenter.shared.authorizationStatus
         refreshDocument()
         Self.removeLegacyLiveActivityDiagnostics()
