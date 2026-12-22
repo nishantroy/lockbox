@@ -9,13 +9,13 @@ struct SafetyAssistantView: View {
 
     var body: some View {
         LockboxScrollView {
-            LockboxPageHeader(title: "Safety Assistant")
+            LockboxPageHeader(title: "Safety review")
 
             LockboxCard {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Review essentials before stricter policies")
                         .font(.title3.weight(.semibold))
-                    Text("This is a local checklist, not a guarantee. It does not change your policy, test emergency services, or send anything over the network.")
+                    Text("A checklist that stays on this phone. It doesn’t change your rules or send anything anywhere.")
                         .font(.subheadline)
                         .foregroundStyle(LockboxTheme.secondary)
                 }
@@ -25,8 +25,8 @@ struct SafetyAssistantView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     LockboxSectionLabel("Current review context", systemImage: "checkmark.shield")
                     LockboxValueRow(label: "Mode", value: audit.mode.map(modeTitle) ?? "Not configured")
-                    LockboxValueRow(label: "Selected items", value: "\(audit.opaqueSelectionCount) (opaque count)")
-                    Text("The count is a summary only. No app names, tokens, identifiers, or usage are stored by this review.")
+                    LockboxValueRow(label: "Selected items", value: "\(audit.opaqueSelectionCount)")
+                    Text("Only the count is used. This review doesn’t store app names or usage.")
                         .font(.footnote)
                         .foregroundStyle(LockboxTheme.secondary)
                 }
@@ -71,8 +71,6 @@ struct SafetyAssistantView: View {
                 .padding(.horizontal, 4)
         }
         .lockboxScreen()
-        .navigationTitle("Safety Assistant")
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func checklistRow(_ item: SafetyAssistantChecklistItem) -> some View {

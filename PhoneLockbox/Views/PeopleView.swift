@@ -477,12 +477,12 @@ private struct InviteStoreResetCard: View {
                     .buttonStyle(LockboxActionButtonStyle(emphasis: .destructive))
                     .accessibilityHint("Clears the damaged saved invites on this device")
                     .accessibilityIdentifier("people.inviteStoreResetButton")
-            }
-            .confirmationDialog("Reset saved invites?", isPresented: $showingConfirmation, titleVisibility: .visible) {
-                Button("Reset", role: .destructive) { companion.resetUnreadableInviteStore() }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Links not yet used will stop working, and people who joined earlier will need a new invite.")
+                    .confirmationDialog("Reset saved invites?", isPresented: $showingConfirmation, titleVisibility: .visible) {
+                        Button("Reset", role: .destructive) { companion.resetUnreadableInviteStore() }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Links not yet used will stop working, and people who joined earlier will need a new invite.")
+                    }
             }
         }
     }
@@ -533,7 +533,7 @@ private struct InlineNameField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             TextField("Your name", text: $text)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.lockbox)
                 .submitLabel(.done)
                 .accessibilityLabel("Your name")
                 .accessibilityIdentifier(identifier)

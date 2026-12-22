@@ -162,3 +162,24 @@ extension View {
             .preferredColorScheme(.dark)
     }
 }
+
+/// Text field on a Midnight card: a raised surface with a hairline border, so
+/// it reads as an input without the system's pure-black rounded border box.
+struct LockboxTextFieldStyle: TextFieldStyle {
+    func _body(configuration: TextField<Self._Label>) -> some View {
+        configuration
+            .foregroundStyle(LockboxTheme.primary)
+            .tint(LockboxTheme.accent)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(LockboxTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: LockboxTheme.controlCornerRadius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: LockboxTheme.controlCornerRadius, style: .continuous)
+                    .strokeBorder(LockboxTheme.border, lineWidth: 1)
+            )
+    }
+}
+
+extension TextFieldStyle where Self == LockboxTextFieldStyle {
+    static var lockbox: LockboxTextFieldStyle { LockboxTextFieldStyle() }
+}

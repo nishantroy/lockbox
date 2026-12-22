@@ -128,7 +128,7 @@ struct ConfigurationEditorView: View {
                             .font(.subheadline)
                             .foregroundStyle(LockboxTheme.secondary)
                     }
-                    Text("The system decides when, and whether, apps are blocked.")
+                    Text("iOS Screen Time does the actual blocking, and Lockbox can’t fully control it.")
                         .font(.subheadline)
                         .foregroundStyle(LockboxTheme.secondary)
                 }

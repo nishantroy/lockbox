@@ -473,7 +473,7 @@ struct UnlockedLockboxView: View {
                     .buttonStyle(.plain)
                     Divider().overlay(LockboxTheme.border.opacity(0.6))
                     NavigationLink {
-                        SettingsView(coordinator: coordinator, companion: companion)
+                        WindDownSettingsView(coordinator: coordinator)
                     } label: {
                         HStack(alignment: .center, spacing: 10) {
                             Image(systemName: coordinator.windDownEnabled ? "bell.badge" : "bell.slash")
@@ -628,6 +628,21 @@ struct ActiveLockView: View {
 
     private var semanticColor: Color { display.isBedtime ? LockboxTheme.rest : LockboxTheme.focus }
 
+    /// The recovery card reflects a wait that is already running, so the
+    /// owner sees it without opening Recovery. No countdown: a fixed time.
+    private var recoveryCard: (title: String, symbol: String, detail: String, action: String) {
+        guard let eligibleAt = coordinator.recoveryEligibleAt else {
+            return ("Need to end early?", "arrow.uturn.backward.circle",
+                    "Recovery waits 15 minutes, then asks you to confirm.", "Start recovery")
+        }
+        if now < eligibleAt {
+            return ("Recovery requested", "hourglass",
+                    "You can end this lock \(RuntimeTimeFormat.string(eligibleAt, now: now, style: .atPhrase)).", "View recovery")
+        }
+        return ("Recovery ready", "checkmark.circle",
+                "You can end this lock now. It stays on until you confirm.", "Review and confirm")
+    }
+
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -688,15 +703,15 @@ struct ActiveLockView: View {
 
             LockboxCard {
                 VStack(alignment: .leading, spacing: 12) {
-                    LockboxSectionLabel("Need to end early?", systemImage: "arrow.uturn.backward.circle")
-                    Text("Recovery waits 15 minutes, then asks you to confirm.")
+                    LockboxSectionLabel(recoveryCard.title, systemImage: recoveryCard.symbol)
+                    Text(recoveryCard.detail)
                         .font(.subheadline)
                         .foregroundStyle(LockboxTheme.textSecondary)
                     NavigationLink {
                         RecoveryView(coordinator: coordinator)
                     } label: {
                         HStack {
-                            Text("Start recovery")
+                            Text(recoveryCard.action)
                                 .font(.subheadline.weight(.semibold))
                             Spacer()
                             Image(systemName: "chevron.right")

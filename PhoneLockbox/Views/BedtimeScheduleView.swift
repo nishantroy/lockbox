@@ -159,7 +159,7 @@ struct BedtimeScheduleView: View {
                 if let error = coordinator.lastError {
                     LockboxAttentionNote(error)
                 }
-                Text("The system decides when, and whether, apps are blocked.")
+                Text("iOS Screen Time does the actual blocking, and Lockbox can’t fully control it.")
                     .font(.footnote)
                     .foregroundStyle(LockboxTheme.textSecondary)
             }

@@ -3,9 +3,6 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var coordinator: ScreenTimeCoordinator
     @ObservedObject var companion: CompanionCoordinator
-    @State private var showingDeveloperUnlock = false
-    @State private var showingEmergencyReset = false
-    @State private var showingDesignGallery = false
 
     private var bedtimeValue: String {
         guard coordinator.recurringEnabledIntent else { return "Off" }
@@ -60,7 +57,7 @@ struct SettingsView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Review essentials and coverage")
                                     .font(.subheadline.weight(.semibold))
-                                Text("A local, non-authoritative checklist before stricter policies.")
+                                Text("Check you can still reach essentials before you block more.")
                                     .font(.footnote)
                                     .foregroundStyle(LockboxTheme.secondary)
                                     .multilineTextAlignment(.leading)
@@ -82,119 +79,120 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     LockboxSectionLabel("Recovery", systemImage: "arrow.uturn.backward.circle")
                     LockboxValueRow(label: "Wait", value: "15 minutes")
-                    Text("Recovery always requires this fixed wait and an explicit confirmation. Waiting alone never unlocks the phone. It does not disable future bedtime sessions.")
+                    Text("Ending a lock early takes a 15-minute wait, then your confirmation. Future bedtimes still happen.")
                         .font(.footnote)
                         .foregroundStyle(LockboxTheme.secondary)
                 }
             }
 
-            LockboxCard {
-                VStack(alignment: .leading, spacing: 14) {
-                    LockboxSectionLabel("Wind-down", systemImage: "bell.badge")
-                    Toggle("Wind-down reminders", isOn: Binding(
-                        get: { coordinator.windDownEnabled },
-                        set: { coordinator.setWindDownEnabled($0) }
-                    ))
-                    .tint(LockboxTheme.accent)
-                    Stepper(value: Binding(
-                        get: { coordinator.windDownLeadMinutes },
-                        set: { coordinator.setWindDownLeadMinutes($0) }
-                    ), in: coordinator.windDownLeadChoices, step: 5) {
-                        Text("Lead time: \(coordinator.windDownLeadMinutes) minutes")
-                    }
-                    .disabled(!coordinator.windDownEnabled)
-                    Text("Wind-down derives its reminder time from the saved bedtime start. There is no second bedtime clock.")
-                        .font(.footnote)
-                        .foregroundStyle(LockboxTheme.secondary)
-                    switch NotificationAccessPresentation(state: coordinator.windDownAuthorizationStatus) {
-                    case .request:
-                        Button("Allow notifications") {
-                            Task { await coordinator.requestWindDownNotificationAuthorization() }
-                        }
-                        .buttonStyle(LockboxActionButtonStyle(emphasis: .secondary))
-                        .accessibilityHint("Requests notification permission for wind-down reminders")
-                    case .granted:
-                        Label("Notifications are enabled for wind-down reminders.", systemImage: "checkmark.circle.fill")
-                            .font(.footnote)
-                            .foregroundStyle(LockboxTheme.focus)
-                            .accessibilityElement(children: .combine)
-                    case .denied:
-                        Text("Notifications are denied for Phone Lockbox. Enable them in the iOS Settings app to receive wind-down reminders.")
-                            .font(.footnote)
-                            .foregroundStyle(LockboxTheme.secondary)
-                            .accessibilityElement(children: .combine)
-                    case .unavailable:
-                        Text("Notification access is unavailable. Wind-down reminders cannot be scheduled.")
-                            .font(.footnote)
-                            .foregroundStyle(LockboxTheme.secondary)
-                            .accessibilityElement(children: .combine)
-                    }
-                    LockboxValueRow(label: "Notification access", value: coordinator.windDownAuthorizationStatus)
-                    if coordinator.windDownEnabled {
-                        Text(coordinator.pendingWindDownNotificationCount == 0
-                             ? "No reminder is currently scheduled."
-                             : "You’ll be reminded \(coordinator.windDownLeadMinutes) minutes before bedtime.")
-                            .font(.footnote)
-                            .foregroundStyle(LockboxTheme.secondary)
-                    }
-                    if let error = coordinator.ambientError {
-                        Label(error, systemImage: "exclamationmark.triangle.fill")
-                            .font(.footnote)
-                            .foregroundStyle(LockboxTheme.attention)
-                    }
-                }
-            }
+            WindDownCard(coordinator: coordinator)
 
             LockboxCard {
                 VStack(alignment: .leading, spacing: 12) {
                     LockboxSectionLabel("Live Activity", systemImage: "rectangle.inset.filled.and.person.filled")
-                    Toggle("Show lock status when available", isOn: Binding(
+                    Toggle("Show on Lock Screen", isOn: Binding(
                         get: { coordinator.liveActivityEnabled },
                         set: { coordinator.setLiveActivityEnabled($0) }
                     ))
                     .tint(LockboxTheme.accent)
-                    Text("Local Live Activities are optional and best-effort. They never enforce, release, or prove that restrictions changed. If Phone Lockbox is force-closed, iOS may leave one stale until you reopen it; the monitor extension cannot dismiss the host-created activity. Reliable host-closed ending requires ActivityKit push infrastructure, which is not provisioned.")
+                    Text("Shows when your lock ends. It’s display only. If you force-quit Lockbox, it can stay on screen until you open the app again.")
                         .font(.footnote)
                         .foregroundStyle(LockboxTheme.secondary)
                 }
             }
 
-            DeveloperToolsSection(
-                coordinator: coordinator,
-                companion: companion,
-                showingDeveloperUnlock: $showingDeveloperUnlock,
-                showingEmergencyReset: $showingEmergencyReset,
-                showingDesignGallery: $showingDesignGallery
-            )
+            LockboxRowGroup {
+                NavigationLink {
+                    DeveloperSettingsView(coordinator: coordinator, companion: companion)
+                } label: {
+                    LockboxNavigationRowLabel(title: "Developer")
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("settings.developerRow")
+            }
         }
         .lockboxScreen()
-        .fullScreenCover(isPresented: $showingDesignGallery) {
-            DesignGalleryView()
-        }
-        .confirmationDialog(
-            "Unlock current Phone Lockbox sessions?",
-            isPresented: $showingDeveloperUnlock,
-            titleVisibility: .visible
-        ) {
-            Button("Developer unlock now", role: .destructive) {
-                coordinator.developerUnlockNow()
+    }
+}
+
+/// Wind-down reminder controls. Shown inline in Settings and as its own page
+/// from the Lockbox tab, so that row no longer pushes a second Settings.
+struct WindDownCard: View {
+    @ObservedObject var coordinator: ScreenTimeCoordinator
+    var showsLabel = true
+
+    var body: some View {
+        LockboxCard {
+            VStack(alignment: .leading, spacing: 14) {
+                if showsLabel {
+                    LockboxSectionLabel("Wind-down", systemImage: "bell.badge")
+                }
+                Toggle("Wind-down reminders", isOn: Binding(
+                    get: { coordinator.windDownEnabled },
+                    set: { coordinator.setWindDownEnabled($0) }
+                ))
+                .tint(LockboxTheme.accent)
+                if coordinator.windDownEnabled {
+                    Stepper(value: Binding(
+                        get: { coordinator.windDownLeadMinutes },
+                        set: { coordinator.setWindDownLeadMinutes($0) }
+                    ), in: coordinator.windDownLeadChoices, step: 5) {
+                        Text("Remind me \(coordinator.windDownLeadMinutes) min before")
+                    }
+                }
+                Text("A reminder before your bedtime starts.")
+                    .font(.footnote)
+                    .foregroundStyle(LockboxTheme.secondary)
+                switch NotificationAccessPresentation(state: coordinator.windDownAuthorizationStatus) {
+                case .request:
+                    Button("Allow notifications") {
+                        Task { await coordinator.requestWindDownNotificationAuthorization() }
+                    }
+                    .buttonStyle(LockboxActionButtonStyle(emphasis: .secondary))
+                    .accessibilityHint("Requests notification permission for wind-down reminders")
+                case .granted:
+                    Label("Notifications are enabled for wind-down reminders.", systemImage: "checkmark.circle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(LockboxTheme.focus)
+                        .accessibilityElement(children: .combine)
+                case .denied:
+                    Text("Notifications are denied for Phone Lockbox. Enable them in the iOS Settings app to receive wind-down reminders.")
+                        .font(.footnote)
+                        .foregroundStyle(LockboxTheme.secondary)
+                        .accessibilityElement(children: .combine)
+                case .unavailable:
+                    Text("Notification access is unavailable. Wind-down reminders cannot be scheduled.")
+                        .font(.footnote)
+                        .foregroundStyle(LockboxTheme.secondary)
+                        .accessibilityElement(children: .combine)
+                }
+                LockboxValueRow(label: "Notification access", value: coordinator.windDownAuthorizationStatus)
+                if coordinator.windDownEnabled {
+                    Text(coordinator.pendingWindDownNotificationCount == 0
+                         ? "No reminder is currently scheduled."
+                         : "You’ll be reminded \(coordinator.windDownLeadMinutes) minutes before bedtime.")
+                        .font(.footnote)
+                        .foregroundStyle(LockboxTheme.secondary)
+                }
+                if let error = coordinator.ambientError {
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(LockboxTheme.attention)
+                }
             }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Developer-only escape hatch. This releases current Phone Lockbox sessions immediately and does not prove that other owners or system restrictions are cleared.")
         }
-        .confirmationDialog(
-            "Reset Phone Lockbox state?",
-            isPresented: $showingEmergencyReset,
-            titleVisibility: .visible
-        ) {
-            Button("Emergency reset", role: .destructive) {
-                coordinator.emergencyReset()
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Stops Phone Lockbox monitoring and clears this app's named Managed Settings and shared state. Use only when ordinary cleanup is unavailable.")
+    }
+}
+
+struct WindDownSettingsView: View {
+    @ObservedObject var coordinator: ScreenTimeCoordinator
+
+    var body: some View {
+        LockboxScrollView {
+            LockboxPageHeader(title: "Wind-down")
+            WindDownCard(coordinator: coordinator, showsLabel: false)
         }
+        .lockboxScreen()
     }
 }
 
@@ -214,12 +212,27 @@ private enum NotificationAccessPresentation {
     }
 }
 
+/// Developer tools live on their own page so the everyday Settings list
+/// stays short.
+private struct DeveloperSettingsView: View {
+    @ObservedObject var coordinator: ScreenTimeCoordinator
+    @ObservedObject var companion: CompanionCoordinator
+
+    var body: some View {
+        LockboxScrollView {
+            LockboxPageHeader(title: "Developer")
+            DeveloperToolsSection(coordinator: coordinator, companion: companion)
+        }
+        .lockboxScreen()
+    }
+}
+
 private struct DeveloperToolsSection: View {
     @ObservedObject var coordinator: ScreenTimeCoordinator
     @ObservedObject var companion: CompanionCoordinator
-    @Binding var showingDeveloperUnlock: Bool
-    @Binding var showingEmergencyReset: Bool
-    @Binding var showingDesignGallery: Bool
+    @State private var showingDeveloperUnlock = false
+    @State private var showingEmergencyReset = false
+    @State private var showingDesignGallery = false
     @State private var relayURLDraft = ""
     @State private var showingResetAnchorsConfirmation = false
     @State private var showingDiscardFriendReleaseConfirmation = false
@@ -240,6 +253,18 @@ private struct DeveloperToolsSection: View {
                             showingDiscardFriendReleaseConfirmation = true
                         }
                         .buttonStyle(LockboxActionButtonStyle(emphasis: .destructive))
+                        .confirmationDialog(
+                            "Discard the pending friend release?",
+                            isPresented: $showingDiscardFriendReleaseConfirmation,
+                            titleVisibility: .visible
+                        ) {
+                            Button("Discard pending friend release", role: .destructive) {
+                                companion.discardPendingFriendRelease(coordinator: coordinator)
+                            }
+                            Button("Cancel", role: .cancel) {}
+                        } message: {
+                            Text("This clears the pending request locally without ever using it. The lock stays on until it ends some other way.")
+                        }
                         // R5 Slice B2c review (R2-2): never discard out from
                         // under an in-progress `use` attempt.
                         .disabled(companion.hasFriendReleaseFlightInFlight)
@@ -257,7 +282,7 @@ private struct DeveloperToolsSection: View {
                     Text("Companion relay address")
                         .font(.subheadline.weight(.semibold))
                     TextField(CompanionCoordinator.defaultRelayBaseURLString, text: $relayURLDraft)
-                        .textFieldStyle(.roundedBorder)
+                        .textFieldStyle(.lockbox)
                         .autocorrectionDisabled()
                         #if os(iOS)
                         .textInputAutocapitalization(.never)
@@ -276,6 +301,18 @@ private struct DeveloperToolsSection: View {
                         showingResetAnchorsConfirmation = true
                     }
                     .buttonStyle(LockboxActionButtonStyle(emphasis: .destructive))
+                    .confirmationDialog(
+                        "Reset relay anchors?",
+                        isPresented: $showingResetAnchorsConfirmation,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Reset relay anchors", role: .destructive) {
+                            companion.resetRelayAnchors()
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Development-only. This clears rollback/fork protection checkpoints; a real regression or fork from the relay would go undetected until a new checkpoint is established.")
+                    }
                     Text("Clears the on-device rollback/fork protection checkpoints. Development use only — after a reset, a real regression or fork from the relay would no longer be detected until a new checkpoint is established.")
                         .font(.footnote)
                         .foregroundStyle(LockboxTheme.secondary)
@@ -366,10 +403,34 @@ private struct DeveloperToolsSection: View {
                     showingDeveloperUnlock = true
                 }
                 .buttonStyle(LockboxActionButtonStyle(emphasis: .destructive))
+                .confirmationDialog(
+                    "Unlock current Phone Lockbox sessions?",
+                    isPresented: $showingDeveloperUnlock,
+                    titleVisibility: .visible
+                ) {
+                    Button("Developer unlock now", role: .destructive) {
+                        coordinator.developerUnlockNow()
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Developer-only escape hatch. This releases current Phone Lockbox sessions immediately and does not prove that other owners or system restrictions are cleared.")
+                }
                 Button("Emergency reset shared state", role: .destructive) {
                     showingEmergencyReset = true
                 }
                 .buttonStyle(LockboxActionButtonStyle(emphasis: .destructive))
+                .confirmationDialog(
+                    "Reset Phone Lockbox state?",
+                    isPresented: $showingEmergencyReset,
+                    titleVisibility: .visible
+                ) {
+                    Button("Emergency reset", role: .destructive) {
+                        coordinator.emergencyReset()
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Stops Phone Lockbox monitoring and clears this app's named Managed Settings and shared state. Use only when ordinary cleanup is unavailable.")
+                }
                 Text("Use these controls only for development cleanup. Manual cleanup is not proof of automatic release.")
                     .font(.footnote)
                     .foregroundStyle(LockboxTheme.secondary)
@@ -383,29 +444,8 @@ private struct DeveloperToolsSection: View {
                 DiagnosticsSection(coordinator: coordinator)
             }
         }
-        .confirmationDialog(
-            "Reset relay anchors?",
-            isPresented: $showingResetAnchorsConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Reset relay anchors", role: .destructive) {
-                companion.resetRelayAnchors()
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Development-only. This clears rollback/fork protection checkpoints; a real regression or fork from the relay would go undetected until a new checkpoint is established.")
-        }
-        .confirmationDialog(
-            "Discard the pending friend release?",
-            isPresented: $showingDiscardFriendReleaseConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Discard pending friend release", role: .destructive) {
-                companion.discardPendingFriendRelease(coordinator: coordinator)
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This clears the pending request locally without ever using it. The lock stays on until it ends some other way.")
+        .fullScreenCover(isPresented: $showingDesignGallery) {
+            DesignGalleryView()
         }
     }
 
@@ -434,7 +474,7 @@ private struct SettingsNameCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 LockboxSectionLabel("Your name", systemImage: "person.crop.circle")
                 TextField("Your name", text: $draft)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.lockbox)
                     .submitLabel(.done)
                     .onSubmit(save)
                     .accessibilityLabel("Your name")

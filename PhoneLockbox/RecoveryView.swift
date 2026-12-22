@@ -128,7 +128,7 @@ struct RecoveryView: View {
                             .foregroundStyle(LockboxTheme.textSecondary)
                     } else {
                         Text(coordinator.isAuthorized
-                             ? "This request can’t end the lock. Cancel it and request recovery again."
+                             ? "This request can’t end the lock. Tap Keep my lock, then request recovery again."
                              : "Turn on Screen Time access in iOS Settings.")
                             .font(.subheadline)
                             .foregroundStyle(LockboxTheme.textSecondary)
@@ -138,10 +138,12 @@ struct RecoveryView: View {
                         .font(.subheadline)
                         .foregroundStyle(LockboxTheme.textSecondary)
                 }
-                Button("Cancel recovery request", role: .destructive) {
+                // Cancelling keeps the lock: the safe choice, so not red.
+                Button("Keep my lock") {
                     coordinator.cancelRecovery()
                 }
-                .buttonStyle(LockboxActionButtonStyle(emphasis: .destructive))
+                .buttonStyle(LockboxActionButtonStyle(emphasis: .secondary))
+                .accessibilityHint("Cancels the recovery request. Your lock stays on.")
             }
         }
     }
