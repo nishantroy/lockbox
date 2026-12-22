@@ -64,6 +64,14 @@ struct BreakStatusCard: View {
     @ObservedObject var coordinator: ScreenTimeCoordinator
     let now: Date
 
+    /// The hero circle already shows the re-lock time; this card says what
+    /// happens after it, so the lock's own end stays visible during a break.
+    private func breakDetail(breakEnd: Date) -> String {
+        let relock = "They lock again \(RuntimeTimeFormat.string(breakEnd, now: now, style: .atPhrase))"
+        guard let lockEnd = coordinator.activeLockEnd, lockEnd > breakEnd else { return relock + "." }
+        return relock + ". This lock still ends \(RuntimeTimeFormat.string(lockEnd, now: now, style: .atPhrase))."
+    }
+
     var body: some View {
         if let end = coordinator.activeBreakEnd {
             LockboxCard {
@@ -73,9 +81,9 @@ struct BreakStatusCard: View {
                             .foregroundStyle(LockboxTheme.attention)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("On a break")
+                            Text("Your apps are open")
                                 .font(.subheadline.weight(.semibold))
-                            Text("Your apps are open. Locks again \(RuntimeTimeFormat.string(end, now: now, style: .atPhrase)).")
+                            Text(breakDetail(breakEnd: end))
                                 .font(.subheadline)
                                 .foregroundStyle(LockboxTheme.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)

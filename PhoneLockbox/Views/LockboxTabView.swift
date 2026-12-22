@@ -649,7 +649,7 @@ struct ActiveLockView: View {
         LockboxScrollView {
             // Same header, position and size as the Open screen.
             VStack(alignment: .center, spacing: 4) {
-                LockboxPageHeader(title: "Locked")
+                LockboxPageHeader(title: breakEnd == nil ? "Locked" : "On a break")
                 Text(display.originCopy)
                     .font(.title3.weight(.medium))
                     .foregroundStyle(LockboxTheme.textSecondary)
@@ -658,7 +658,7 @@ struct ActiveLockView: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Locked, \(display.spokenOriginCopy)")
+            .accessibilityLabel("\(breakEnd == nil ? "Locked" : "On a break"), \(display.spokenOriginCopy)")
             .accessibilityAddTraits(.isHeader)
             .zIndex(1) // keep the halo behind the header text
 
@@ -734,15 +734,21 @@ struct ActiveLockView: View {
     }
 
     @ViewBuilder
+    /// During a break the apps are open, so the hero shows when they lock
+    /// again; the lock's own end moves to the break card.
+    private var breakEnd: Date? { coordinator.activeBreakEnd }
+    private var heroEnd: Date? { breakEnd ?? coordinator.activeLockEnd }
+    private var heroCaption: String { breakEnd == nil ? "until" : "locks again" }
+
     private func endCircleContent(diameter: CGFloat) -> some View {
         VStack(spacing: 2) {
-            Image(systemName: "lock.fill")
+            Image(systemName: breakEnd == nil ? "lock.fill" : "lock.open.fill")
                 .font(.system(size: diameter * 0.16, weight: .semibold))
                 .padding(.bottom, 4)
                 .accessibilityHidden(true)
-            if let end = coordinator.activeLockEnd {
+            if let end = heroEnd {
                 let parts = RuntimeTimeFormat.parts(end, now: now)
-                Text("until").font(.subheadline)
+                Text(heroCaption).font(.subheadline)
                 if let day = parts.day {
                     Text(day)
                         .font(.subheadline.weight(.medium))
@@ -764,9 +770,9 @@ struct ActiveLockView: View {
     /// Accessibility-size fallback for the circle: the same content as plain text.
     @ViewBuilder
     private var endText: some View {
-        if let end = coordinator.activeLockEnd {
+        if let end = heroEnd {
             VStack(spacing: 4) {
-                Text("until").font(.subheadline).foregroundStyle(LockboxTheme.textSecondary)
+                Text(heroCaption).font(.subheadline).foregroundStyle(LockboxTheme.textSecondary)
                 Text(RuntimeTimeFormat.string(end, now: now))
                     .lockboxTimeHero()
                     .foregroundStyle(semanticColor)
@@ -780,6 +786,9 @@ struct ActiveLockView: View {
     }
 
     private var activeSummary: String {
+        if let breakEnd {
+            return "On a break. Apps lock again \(RuntimeTimeFormat.string(breakEnd, now: now, style: .phrase))"
+        }
         if let end = coordinator.activeLockEnd {
             return "Locked until \(RuntimeTimeFormat.string(end, now: now, style: .phrase))"
         }
