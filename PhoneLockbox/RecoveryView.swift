@@ -110,13 +110,19 @@ struct RecoveryView: View {
     private func recoveryRequestCard(at date: Date) -> some View {
         LockboxCard {
             VStack(alignment: .leading, spacing: 13) {
-                LockboxSectionLabel("Recovery requested", systemImage: "hourglass")
-                Text("Your apps stay locked until you confirm or the lock ends.")
+                let ready = coordinator.isAuthorized && coordinator.canConfirmRecovery(at: date)
+                LockboxSectionLabel(ready ? "Recovery ready" : "Recovery requested",
+                                    systemImage: ready ? "checkmark.circle" : "hourglass")
+                Text(ready
+                     ? "You can end this lock now. It stays on until you confirm."
+                     : "Your apps stay locked until you confirm or the lock ends.")
                     .font(.subheadline)
                     .foregroundStyle(LockboxTheme.textSecondary)
                 if let eligibleAt = coordinator.recoveryEligibleAt {
-                    LockboxValueRow(label: "You can confirm at", value: RuntimeTimeFormat.string(eligibleAt, now: date))
-                    if coordinator.isAuthorized && coordinator.canConfirmRecovery(at: date) {
+                    if !ready {
+                        LockboxValueRow(label: "You can confirm at", value: RuntimeTimeFormat.string(eligibleAt, now: date))
+                    }
+                    if ready {
                         Button("End this lock") {
                             guard coordinator.canConfirmRecovery(at: .now) else { return }
                             showingConfirmation = true

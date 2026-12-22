@@ -55,7 +55,7 @@ struct TakeBreakRow: View {
     private var availableHelp: String {
         let left = coordinator.breaksRemaining
         let breaks = left == 1 ? "1 break" : "\(left) breaks"
-        return "Unlock for 5, 10 or 15 minutes. Lockbox locks again on its own. \(breaks) left for this lock."
+        return "Unlock for 5–15 minutes, then Lockbox locks again. \(breaks) left."
     }
 }
 
@@ -67,9 +67,8 @@ struct BreakStatusCard: View {
     /// The hero circle already shows the re-lock time; this card says what
     /// happens after it, so the lock's own end stays visible during a break.
     private func breakDetail(breakEnd: Date) -> String {
-        let relock = "They lock again \(RuntimeTimeFormat.string(breakEnd, now: now, style: .atPhrase))"
-        guard let lockEnd = coordinator.activeLockEnd, lockEnd > breakEnd else { return relock + "." }
-        return relock + ". This lock still ends \(RuntimeTimeFormat.string(lockEnd, now: now, style: .atPhrase))."
+        guard let lockEnd = coordinator.activeLockEnd, lockEnd > breakEnd else { return "Your lock ends then too." }
+        return "This lock still ends \(RuntimeTimeFormat.string(lockEnd, now: now, style: .atPhrase))."
     }
 
     var body: some View {
@@ -146,6 +145,7 @@ struct BreakSheet: View {
                     Picker("Break length", selection: $minutes) {
                         ForEach(ScreenTimeCoordinator.breakDurationChoices, id: \.self) { choice in
                             Text("\(choice) min").tag(choice)
+                                .accessibilityLabel("\(choice) minutes")
                         }
                     }
                     .pickerStyle(.segmented)

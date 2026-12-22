@@ -240,8 +240,6 @@ private struct DeveloperToolsSection: View {
     var body: some View {
         LockboxCard {
             VStack(alignment: .leading, spacing: 14) {
-                LockboxSectionLabel("Developer", systemImage: "wrench.and.screwdriver")
-
                 VStack(alignment: .leading, spacing: 8) {
                     Toggle("Friend approval can end locks (prototype)", isOn: $companion.friendApprovalCanEndLocksEnabled)
                         .tint(LockboxTheme.accent)
@@ -473,7 +471,7 @@ private struct SettingsNameCard: View {
         LockboxCard {
             VStack(alignment: .leading, spacing: 12) {
                 LockboxSectionLabel("Your name", systemImage: "person.crop.circle")
-                TextField("Your name", text: $draft)
+                TextField("e.g. Sam", text: $draft)
                     .textFieldStyle(.lockbox)
                     .submitLabel(.done)
                     .onSubmit(save)

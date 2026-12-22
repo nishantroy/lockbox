@@ -152,3 +152,24 @@ Still open (unchanged): a monitor `intervalDidEnd` that loses the 0.5 s store lo
 ## Build 29 owner check (2026-12-22)
 
 Build 29 (`8742353`) was installed on the owner's iPhone 15 Pro over Wi‑Fi with `devicectl`. The owner reviewed it on the device and approved it ("looks good"). The owner did not report results for each item of the break checklist, so the timing items (re-lock with Lockbox closed, the break capped at lock end, the break surviving a force-quit) are not recorded as passed. Claude work in this slice ran on Claude Opus 5.5 (builder and independent reviewer), not Luna/Terra or the Sonnet/Opus split in `AGENTS.md`.
+
+## UX review gate (2026-12-22)
+
+An independent UX review was run by a Claude Opus 5.5 subagent that did not write the code. It looked at 21 simulator screenshots of the design fixtures plus the changed SwiftUI source. The pairing UI suite was not run because this Mac mini has no Docker/Postgres for the local relay, and this slice does not touch pairing. App unit tests passed: 138 run, 7 skipped.
+
+Fixed before push:
+- The "break unavailable" copy and the lock-start error no longer point to a "Cancel" button that was removed. They now name Keep my lock.
+- The Recovery page now shows "Recovery ready" once you can confirm, so it matches Home and no longer shows a "You can confirm at" time that has passed.
+- When Screen Time access is off, the break reason says how to turn it back on.
+- The break help text is shorter.
+- The break status card no longer repeats the hero's re-lock time.
+- VoiceOver reads the break lengths as "minutes".
+- The Developer page no longer has a duplicate header.
+- The name field's placeholder is now "e.g. Sam".
+
+Deferred, owner's choice:
+- On the active-lock screen, the recovery row sits under the tab bar until you scroll.
+- Wind-down appears both inline in Settings and as its own page.
+- The dev-only break reasons and "Start prototype test" being disabled give no explanation.
+- The People invite button is disabled without saying why. This predates the slice.
+- The Lock now sheet was not captured and is unreviewed.

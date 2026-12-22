@@ -138,10 +138,10 @@ public enum RuntimeBreakDecision {
         public var message: String {
             switch self {
             case .available: return "A break is available."
-            case .invalidDuration: return "Choose a 5, 10, or 15 minute break."
+            case .invalidDuration: return "Choose a 5, 10 or 15-minute break."
             case .noActiveLock: return "There is no active lock to take a break from."
             case .alreadyOnBreak: return "You're already on a break."
-            case .recoveryPending: return "Cancel your recovery request before taking a break."
+            case .recoveryPending: return "To take a break, open Recovery and tap Keep my lock first."
             case .developerTest: return "Breaks are unavailable during the developer test restriction."
             case .legacyCleanup: return "Clean up the legacy registration before taking a break."
             case .limitReached: return "You've used all \(RuntimeBreakPolicy.maximumBreaksPerLock) breaks for this lock."

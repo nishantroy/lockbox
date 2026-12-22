@@ -720,7 +720,7 @@ final class ScreenTimeCoordinator: ObservableObject {
     func startManualLock(expectedEnd: Date? = nil) {
         guard isAuthorized else { lastError = "Screen Time access is not authorized."; return }
         guard store != nil else { lastError = storageError ?? RuntimeValidationError.appGroupUnavailable.localizedDescription; return }
-        guard !hasRecoveryRequest else { lastError = "Cancel the pending recovery request before starting another lock."; return }
+        guard !hasRecoveryRequest else { lastError = "Tap Keep my lock in Recovery before starting another lock."; return }
         guard !testScheduleActive, !document.legacyRegistrationNeedsReview else { lastError = "Finish or resolve the developer restriction before starting a committed lock."; return }
 
         // This is the transaction clock. An explicit expected end is a frozen
@@ -2376,7 +2376,7 @@ extension ScreenTimeCoordinator {
 
     /// Why a break is unavailable, for UI copy. Nil when one can start.
     var breakUnavailableReason: String? {
-        guard isAuthorized else { return "Screen Time access is not authorized." }
+        guard isAuthorized else { return "Turn on Screen Time access in iOS Settings to take a break." }
         guard store != nil || isDesignFixture, storageError == nil else { return storageError ?? RuntimeValidationError.appGroupUnavailable.localizedDescription }
         let eligibility = RuntimeBreakDecision.eligibility(document, minutes: nil, at: currentDate())
         return eligibility == .available ? nil : eligibility.message
