@@ -14,6 +14,7 @@ enum DesignFixture: String {
     case bedtime
     case recovery
     case recoveryReady
+    case onBreak
     case unconfigured
 
     static func fromLaunchArguments() -> DesignFixture? {
@@ -46,7 +47,7 @@ enum DesignFixture: String {
         switch self {
         case .unlocked, .unconfigured:
             break
-        case .focus, .recovery, .recoveryReady:
+        case .focus, .recovery, .recoveryReady, .onBreak:
             let session = RuntimeSession(
                 origin: .manual,
                 start: now.addingTimeInterval(-20 * 60),
@@ -58,7 +59,14 @@ enum DesignFixture: String {
             document.sessions = [session]
             document.manualRegistrationActive = true
             document.manualRoute = RuntimeManualRouteBinding(sessionID: session.id, registeredStart: session.start, registeredEnd: session.end)
-            if self != .focus {
+            if self == .onBreak {
+                document.breaks = [RuntimeBreakRecord(
+                    sessionIDs: [session.id],
+                    startedAt: now.addingTimeInterval(-3 * 60),
+                    plannedEnd: now.addingTimeInterval(7 * 60),
+                    routeConfirmed: true
+                )]
+            } else if self != .focus {
                 let requestedAt = now.addingTimeInterval(self == .recovery ? -4 * 60 : -16 * 60)
                 document.recoveryCommitment = try? RecoveryCommitment(sessionIDs: [session.id], requestedAt: requestedAt)
             }

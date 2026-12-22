@@ -12,6 +12,7 @@
 - `PhoneLockbox/QuickActions/`: canonical navigation routes, App Intents, bounded App Group queue, delivery gate and lease-retry broker. These paths do not mutate enforcement or confirm recovery.
 - `PhoneLockbox/Policy/WeekendSchedule.swift`: reviewed pure weekday/weekend scheduling model; not connected to production registration/storage.
 - `PhoneLockbox/Policy/TaskUnlock.swift`: reviewed pure finite task-commitment model; not connected to providers, UI or enforcement.
+- `Shared/RuntimeBreak.swift` and `PhoneLockbox/Views/BreakSheet.swift`: temporary break ("Take a break") decisions, sheet, active-lock row (`TakeBreakRow`) and on-break card (`BreakStatusCard`); see [temporary break](temporary-break.md). Ported onto build 28; not device-validated. Simulator fixture: `-LockboxDesignFixture onBreak`.
 - `Shared/SafetyAssistant.swift` and `PhoneLockbox/Views/SafetyAssistantView.swift`: local privacy-minimal safety review.
 - `CoreTests`, `RuntimeTests` and `PhoneLockboxTests`: pure core/runtime and iOS integration tests.
 

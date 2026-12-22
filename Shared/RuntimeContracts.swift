@@ -1111,6 +1111,9 @@ public struct RuntimeStoreDocument: Codable, Equatable, Sendable {
     /// its shield owner is unknowable. It must be surfaced and cleaned up, not
     /// treated as unlocked.
     public var legacyRegistrationNeedsReview: Bool
+    /// Temporary-break history including at most one open break. Optional in
+    /// older documents; see RuntimeBreakDecision for the suspension rules.
+    public var breaks: [RuntimeBreakRecord]
     public var operationStatus: RuntimeOperationStatus
     public var diagnostics: [RuntimeDiagnostic]
 
@@ -1133,12 +1136,13 @@ public struct RuntimeStoreDocument: Codable, Equatable, Sendable {
         manualRegistrationActive = false
         manualRoute = nil
         legacyRegistrationNeedsReview = false
+        breaks = []
         operationStatus = RuntimeOperationStatus()
         diagnostics = []
     }
 
     private enum CodingKeys: String, CodingKey {
-        case schemaVersion, legacyMigrationCompleted, configuration, pendingConfiguration, draft, recurringEnabledIntent, activeOwner, policyIntent, testLockActive, sessions, releasedOccurrences, suppressedOccurrenceKeys, scheduledActivationFence, recoveryCommitment, pendingFriendRelease, manualRegistrationIntent, manualRegistrationActive, manualRoute, legacyRegistrationNeedsReview, operationStatus, diagnostics
+        case schemaVersion, legacyMigrationCompleted, configuration, pendingConfiguration, draft, recurringEnabledIntent, activeOwner, policyIntent, testLockActive, sessions, releasedOccurrences, suppressedOccurrenceKeys, scheduledActivationFence, recoveryCommitment, pendingFriendRelease, manualRegistrationIntent, manualRegistrationActive, manualRoute, legacyRegistrationNeedsReview, breaks, operationStatus, diagnostics
     }
 
     public init(from decoder: Decoder) throws {
@@ -1166,6 +1170,7 @@ public struct RuntimeStoreDocument: Codable, Equatable, Sendable {
         manualRegistrationActive = try container.decodeIfPresent(Bool.self, forKey: .manualRegistrationActive) ?? false
         manualRoute = try container.decodeIfPresent(RuntimeManualRouteBinding.self, forKey: .manualRoute)
         legacyRegistrationNeedsReview = try container.decodeIfPresent(Bool.self, forKey: .legacyRegistrationNeedsReview) ?? false
+        breaks = try container.decodeIfPresent([RuntimeBreakRecord].self, forKey: .breaks) ?? []
         operationStatus = try container.decodeIfPresent(RuntimeOperationStatus.self, forKey: .operationStatus) ?? RuntimeOperationStatus()
         diagnostics = try container.decodeIfPresent([RuntimeDiagnostic].self, forKey: .diagnostics) ?? []
         do {
@@ -1244,6 +1249,13 @@ public struct RuntimeStoreDocument: Codable, Equatable, Sendable {
             guard releasedIDs.contains(session.id) else { throw RuntimeValidationError.corruptSharedData }
         }
         try scheduledActivationFence?.validate()
+        guard breaks.count <= RuntimeBreakPolicy.storageLimit else { throw RuntimeValidationError.corruptSharedData }
+        var breakIDs = Set<UUID>()
+        for record in breaks {
+            try record.validate()
+            guard breakIDs.insert(record.id).inserted else { throw RuntimeValidationError.corruptSharedData }
+        }
+        guard breaks.filter(\.isOpen).count <= 1 else { throw RuntimeValidationError.corruptSharedData }
         if let manualRoute {
             try manualRoute.validate()
             guard let routeSession = sessions.first(where: { $0.id == manualRoute.sessionID }),

@@ -7,6 +7,10 @@ final class MonitorExtension: DeviceActivityMonitor {
     private static let appGroupIdentifier = "group.com.phone-lockbox"
     private let activityName = DeviceActivityName("com.phone-lockbox.bedtime")
     private let manualActivityName = DeviceActivityName("com.phone-lockbox.manual")
+    /// Temporary-break re-lock route. Its interval is [breakEnd - 16 min,
+    /// breakEnd]; only intervalDidEnd matters. intervalDidStart (usually
+    /// immediate, because the start is in the past) is deliberately ignored.
+    private let breakActivityName = DeviceActivityName("com.phone-lockbox.break")
     private let settingsStore = ManagedSettingsStore(named: ManagedSettingsStore.Name("phone-lockbox"))
     private let activityCenter = DeviceActivityCenter()
 
@@ -20,6 +24,52 @@ final class MonitorExtension: DeviceActivityMonitor {
         super.intervalDidEnd(for: activity)
         if activity == activityName { handleScheduledEnd() }
         else if activity == manualActivityName { handleManualEnd() }
+        else if activity == breakActivityName { handleBreakEnd() }
+    }
+
+    /// Break re-lock: close the break and replay the current aggregate, which
+    /// re-applies the frozen session policy if any covered session is still
+    /// effective (or clears if the lock itself has ended).
+    private func handleBreakEnd() {
+        guard let store = try? SharedRuntimeStore(appGroupIdentifier: Self.appGroupIdentifier) else { return }
+        let now = Date()
+        do {
+            try store.withTransaction { context in
+                // An early end callback is ignored only when the current
+                // break's exact re-lock route is still registered (a late
+                // callback from a stopped generation). Otherwise the callback
+                // is authoritative: re-locking early is the safe failure.
+                var early = false
+                if let open = RuntimeBreakDecision.openBreak(in: context.document), open.routeConfirmed {
+                    early = now < open.plannedEnd.addingTimeInterval(-RuntimeBreakPolicy.endCallbackTolerance)
+                    let bounds = RuntimeBreakDecision.routeBounds(for: open.plannedEnd)
+                    if early,
+                       activityCenter.activities.contains(breakActivityName),
+                       let registered = activityCenter.schedule(for: breakActivityName),
+                       RuntimeScheduleDecision.manualRegistrationMatchesExact(
+                           start: bounds.start,
+                           end: bounds.end,
+                           intervalStart: registered.intervalStart,
+                           intervalEnd: registered.intervalEnd,
+                           repeats: registered.repeats,
+                           calendar: Calendar.current,
+                           tolerance: RuntimeManualLockDecision.registrationClockTolerance
+                       ) {
+                        context.document.record(RuntimeDiagnostic(operation: .callbackReceived, observedAt: now, detail: "Stale break intervalDidEnd; the current break's re-lock route is still registered and retained."), succeeded: true)
+                        try replayCurrentPolicy(in: context, at: now, detail: "Stale break end callback replayed current aggregate.")
+                        return
+                    }
+                    RuntimeBreakDecision.end(&context.document, reason: .expired, at: now)
+                }
+                context.document.record(RuntimeDiagnostic(operation: .callbackReceived, observedAt: now, detail: early ? "break intervalDidEnd arrived before the planned end; break closed early and enforcement resumes." : "break intervalDidEnd; break closed and enforcement resumes for any current lock."), succeeded: true)
+                try replayCurrentPolicy(in: context, at: now, detail: "Break-end reconciliation re-applied the current aggregate.")
+                // Retire the ended route while still holding the store lock.
+                if RuntimeBreakDecision.openBreak(in: context.document) == nil,
+                   activityCenter.activities.contains(breakActivityName) {
+                    activityCenter.stopMonitoring([breakActivityName])
+                }
+            }
+        } catch { try? record(store: store, operation: .policyApplyFailed, detail: "Break end: \(error.localizedDescription)", succeeded: false) }
     }
 
     private func handleScheduledStart() {
@@ -411,13 +461,23 @@ final class MonitorExtension: DeviceActivityMonitor {
         context.document.record(RuntimeDiagnostic(
             operation: intent == .clear ? .policyCleared : .policyApplied,
             observedAt: Date(),
-            detail: intent == .clear ? "Current aggregate is empty; named policy cleared." : "Current aggregate policy applied.",
+            detail: intent == .clear
+                ? "Current aggregate is empty; named policy cleared."
+                : (RuntimeBreakDecision.suspendsEnforcement(context.document, at: date)
+                    ? "Current aggregate is on a break; named policy remains suspended."
+                    : "Current aggregate policy applied."),
         ), succeeded: true)
         try context.commit()
     }
 
     private func applyEffectivePolicy(_ state: RuntimeStoreDocument, at date: Date) throws {
         let sessions = RuntimeCallbackDecision.currentAggregate(state, at: date)
+        // A confirmed break (with its OS re-lock route) suspends the named
+        // policy. No scheduled/manual callback may re-apply during it.
+        if !sessions.isEmpty, RuntimeBreakDecision.suspendsEnforcement(state, at: date) {
+            settingsStore.clearAllSettings()
+            return
+        }
         guard !sessions.isEmpty else {
             if state.activeOwner == .prototypeTest && state.testLockActive && state.policyIntent == .apply {
                 let data = state.draft?.selectionData ?? state.configuration?.selectionData

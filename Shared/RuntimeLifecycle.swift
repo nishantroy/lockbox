@@ -307,6 +307,11 @@ public enum RuntimeLifecycle {
         if normalizePendingFriendRelease(&document, at: date) {
             changed = true
         }
+        // A break never outlives its planned end, its lock, or a newly
+        // started lock. Closing it here keeps app and monitor history aligned.
+        if RuntimeBreakDecision.normalize(&document, at: date) {
+            changed = true
+        }
         return changed
     }
 
@@ -422,6 +427,13 @@ public enum RuntimeLifecycle {
             }
         }
         _ = normalizeRecoveryCommitment(&document, at: date)
+        // Recovery, developer unlock or friend release of any session the
+        // break covers also ends the break (`released`); remaining sessions,
+        // if any, are enforced again. The adapter then stops the re-lock route.
+        if let open = RuntimeBreakDecision.openBreak(in: document),
+           !open.sessionIDs.isDisjoint(with: released) {
+            RuntimeBreakDecision.end(&document, reason: .released, at: date)
+        }
         pruneTerminalSessions(&document, at: date)
     }
 

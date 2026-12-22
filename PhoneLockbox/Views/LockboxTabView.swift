@@ -684,6 +684,9 @@ struct ActiveLockView: View {
                 }
             }
 
+            BreakStatusCard(coordinator: coordinator, now: now)
+            TakeBreakRow(coordinator: coordinator)
+
             if let pending = coordinator.pendingChangesSummary {
                 LockboxCard {
                     HStack(alignment: .top, spacing: 11) {

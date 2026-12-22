@@ -103,6 +103,8 @@ final class ScreenTimeCoordinator: ObservableObject {
     /// succeeds; an unrelated successful UI action must not erase it.
     private var reconciliationError: String?
     private var quickActionDelivery = QuickActionDeliveryGate()
+    /// In-process belt-and-braces re-lock at break end while the app is alive.
+    private var breakExpiryTask: Task<Void, Never>?
     private let quickActionBroker: QuickActionDeliveryBroker
 
     /// The durable route identity and claim stay attached to a delivery from
@@ -416,6 +418,11 @@ final class ScreenTimeCoordinator: ObservableObject {
                 }
             }
         }
+        if case .released = outcome {
+            // `RuntimeLifecycle.release` closed any break covering the
+            // released session; retire its re-lock route now.
+            stopBreakRouteIfUnowned(store: store)
+        }
         refreshDocument()
         if case .released = outcome {
             clearLastErrorAfterSuccessfulOperation()
@@ -697,6 +704,7 @@ final class ScreenTimeCoordinator: ObservableObject {
             if shouldStopManualMonitoring, let manualRouteToStop {
                 try stopManualRouteIfOwned(store: store, expected: manualRouteToStop)
             }
+            stopBreakRouteIfUnowned(store: store)
             refreshDocument()
             clearLastErrorAfterSuccessfulOperation()
             scheduleLiveActivityReconciliation()
@@ -989,6 +997,7 @@ final class ScreenTimeCoordinator: ObservableObject {
             if shouldStopManualMonitoring, let manualRouteToStop {
                 try stopManualRouteIfOwned(store: store, expected: manualRouteToStop)
             }
+            stopBreakRouteIfUnowned(store: store)
             refreshDocument(); clearLastErrorAfterSuccessfulOperation()
         } catch { refreshDocument(); lastError = error.localizedDescription }
     }
@@ -1738,7 +1747,7 @@ final class ScreenTimeCoordinator: ObservableObject {
     /// Ultimate developer cleanup. Unlike normal recovery it intentionally
     /// resets all of this app's durable runtime state after stopping monitoring.
     func emergencyReset() {
-        activityCenter.stopMonitoring([Self.activityName, Self.manualActivityName])
+        activityCenter.stopMonitoring([Self.activityName, Self.manualActivityName, Self.breakActivityName])
         guard let store else {
             settingsStore.clearAllSettings()
             lastError = "Monitoring stopped and named settings clearance was requested, but the App Group is unavailable; shared state was not cleared."
@@ -1748,6 +1757,7 @@ final class ScreenTimeCoordinator: ObservableObject {
             try store.reset { settingsStore.clearAllSettings() }
             Self.removeLegacyDefaults()
             document = RuntimeStoreDocument()
+            scheduleBreakExpiryCheck(end: nil)
             selection = FamilyActivitySelection(includeEntireCategory: true)
             mode = .allowOnlySelected
             testScheduleActive = false
@@ -1767,6 +1777,7 @@ final class ScreenTimeCoordinator: ObservableObject {
 
     private func reconcileRuntime(at date: Date = Date()) {
         guard let store else { return }
+        reconcileBreakRoute(store: store, at: date)
         var shouldRegisterPending = false
         var shouldStopManual = false
         var manualRouteToStop: RuntimeManualRouteBinding?
@@ -1813,7 +1824,7 @@ final class ScreenTimeCoordinator: ObservableObject {
                     context.document.activeOwner = nil
                     context.document.testLockActive = false
                 }
-                context.document.record(RuntimeDiagnostic(operation: intent == .clear ? .policyCleared : .policyApplied, observedAt: Date(), detail: intent == .clear ? "Runtime reconciliation cleared this app's named policy." : (mustApplyLegacyPrototype ? "Runtime reconciliation replayed the developer prototype policy." : "Runtime reconciliation applied frozen active policy.")), succeeded: true)
+                context.document.record(RuntimeDiagnostic(operation: intent == .clear ? .policyCleared : .policyApplied, observedAt: Date(), detail: intent == .clear ? "Runtime reconciliation cleared this app's named policy." : (mustApplyLegacyPrototype ? "Runtime reconciliation replayed the developer prototype policy." : (RuntimeBreakDecision.suspendsEnforcement(context.document, at: date) ? "Runtime reconciliation kept enforcement suspended for the current break." : "Runtime reconciliation applied frozen active policy."))), succeeded: true)
                 try context.commit()
                 // Only a completed policy side effect resolves a prior
                 // reconciliation failure. A no-op guard (for example while
@@ -2047,6 +2058,13 @@ final class ScreenTimeCoordinator: ObservableObject {
 
     private func applyEffectivePolicy(_ state: RuntimeStoreDocument, at date: Date) throws {
         let sessions = enforcementSessions(in: state, at: date)
+        // A confirmed break with a retained OS re-lock route suspends this
+        // app's named policy. Every apply path funnels through here, so none
+        // can re-lock mid-break; at/after the planned end this returns false.
+        if !sessions.isEmpty, RuntimeBreakDecision.suspendsEnforcement(state, at: date) {
+            settingsStore.clearAllSettings()
+            return
+        }
         guard !sessions.isEmpty else {
             if state.activeOwner == .prototypeTest, state.testLockActive, state.policyIntent == .apply {
                 let data = state.draft?.selectionData ?? state.configuration?.selectionData
@@ -2324,6 +2342,270 @@ final class ScreenTimeCoordinator: ObservableObject {
     private static func removeLegacyDefaults() {
         guard let defaults = UserDefaults(suiteName: appGroupIdentifier) else { return }
         ["familyActivitySelection", "restrictionMode", "bedtimeStartHour", "bedtimeStartMinute", "bedtimeEndHour", "bedtimeEndMinute", "scheduleConfigured", "testLockActive"].forEach { defaults.removeObject(forKey: $0) }
+    }
+}
+
+// MARK: Temporary break
+
+/// "Take a break": a short, bounded suspension of this app's named Managed
+/// Settings during a committed lock. Sessions are never released, ended or
+/// extended. Ordering: persist the break, register and verify the OS re-lock
+/// route, then clear policy. The monitor re-applies at the route's
+/// `intervalDidEnd`; foreground reconciliation and an in-process timer are
+/// fallbacks. See docs/temporary-break.md.
+extension ScreenTimeCoordinator {
+    static let breakActivityName = DeviceActivityName("com.phone-lockbox.break")
+    static let breakDurationChoices: [Int] = RuntimeBreakPolicy.durationChoicesMinutes
+
+    /// Planned automatic re-lock instant of the break in progress, or nil.
+    var activeBreakEnd: Date? {
+        RuntimeBreakDecision.activeBreak(in: document, at: currentDate())?.plannedEnd
+    }
+
+    var isOnBreak: Bool { activeBreakEnd != nil }
+
+    var breaksRemaining: Int {
+        RuntimeBreakDecision.breaksRemaining(in: document, at: currentDate())
+    }
+
+    /// Advisory; `startBreak(minutes:)` repeats every check under the lock.
+    var canStartBreak: Bool {
+        isAuthorized && (store != nil || isDesignFixture) && storageError == nil
+            && RuntimeBreakDecision.eligibility(document, minutes: nil, at: currentDate()) == .available
+    }
+
+    /// Why a break is unavailable, for UI copy. Nil when one can start.
+    var breakUnavailableReason: String? {
+        guard isAuthorized else { return "Screen Time access is not authorized." }
+        guard store != nil || isDesignFixture, storageError == nil else { return storageError ?? RuntimeValidationError.appGroupUnavailable.localizedDescription }
+        let eligibility = RuntimeBreakDecision.eligibility(document, minutes: nil, at: currentDate())
+        return eligibility == .available ? nil : eligibility.message
+    }
+
+    /// Breaks taken during the current lock (oldest first), for history UI.
+    var currentLockBreaks: [RuntimeBreakRecord] {
+        RuntimeBreakDecision.currentLockBreaks(in: document, at: currentDate())
+    }
+
+    /// The re-lock time a break of `minutes` would get now (capped at the
+    /// lock end). The transaction recomputes it from its own clock.
+    func breakProposedEnd(minutes: Int, at date: Date? = nil) -> Date? {
+        RuntimeBreakDecision.proposedEnd(document, minutes: minutes, at: date ?? currentDate())
+    }
+
+    func startBreak(minutes: Int) {
+        guard isAuthorized else { lastError = "Screen Time access is not authorized."; return }
+        if isDesignFixture { startDesignFixtureBreak(minutes: minutes); return }
+        guard let store else { lastError = storageError ?? RuntimeValidationError.appGroupUnavailable.localizedDescription; return }
+        // Expire missed ends and retire stale routes before reading the lock.
+        reconcileRuntime()
+        refreshDocument()
+        var breakID: UUID?
+        var routeConfirmed = false
+        do {
+            try store.withTransaction { context in
+                let now = currentDate()
+                _ = RuntimeLifecycle.expireNaturalSessions(&context.document, at: now)
+                // The break activity name is used only for breaks. With no
+                // open break, any registration under it is stale and ours.
+                if RuntimeBreakDecision.openBreak(in: context.document) == nil,
+                   activityCenter.activities.contains(Self.breakActivityName) {
+                    activityCenter.stopMonitoring([Self.breakActivityName])
+                }
+                guard !activityCenter.activities.contains(Self.breakActivityName) else {
+                    throw RuntimeValidationError.invalidConfiguration("A previous break route is still registered.")
+                }
+                // 1. Persist the break. Unconfirmed: it suspends nothing yet.
+                let record = try RuntimeBreakDecision.begin(&context.document, minutes: minutes, at: now)
+                breakID = record.id
+                context.document.record(RuntimeDiagnostic(operation: .registrationAttempted, observedAt: now, detail: "Break (\(minutes) min) persisted before OS re-lock route registration; policy unchanged."))
+                try context.commit()
+
+                // 2. Register the OS re-lock route and verify it was retained.
+                let bounds = RuntimeBreakDecision.routeBounds(for: record.plannedEnd)
+                try activityCenter.startMonitoring(Self.breakActivityName, during: manualSchedule(start: bounds.start, end: bounds.end))
+                guard activityCenter.activities.contains(Self.breakActivityName),
+                      let registered = activityCenter.schedule(for: Self.breakActivityName),
+                      RuntimeScheduleDecision.manualRegistrationMatchesExact(
+                          start: bounds.start,
+                          end: bounds.end,
+                          intervalStart: registered.intervalStart,
+                          intervalEnd: registered.intervalEnd,
+                          repeats: registered.repeats,
+                          calendar: Calendar.current,
+                          tolerance: RuntimeManualLockDecision.registrationClockTolerance
+                      ) else {
+                    throw RuntimeValidationError.invalidConfiguration("The OS did not retain the break's automatic re-lock route.")
+                }
+                try RuntimeBreakDecision.confirmRoute(&context.document, breakID: record.id)
+                routeConfirmed = true
+                context.document.record(RuntimeDiagnostic(operation: .registrationSucceeded, observedAt: currentDate(), detail: "Break re-lock route retained by the OS; clearing this app's named policy until the planned end."), succeeded: true)
+                try context.commit()
+
+                // 3. Only now suspend enforcement (the adapter clears).
+                try applyEffectivePolicy(context.document, at: now)
+                context.document.record(RuntimeDiagnostic(operation: .policyCleared, observedAt: currentDate(), detail: "Break started; policy suspended until \(record.plannedEnd.formatted(date: .omitted, time: .shortened)). Sessions unchanged; re-lock callback delivery can be late."), succeeded: true)
+                try context.commit()
+            }
+            refreshDocument(); clearLastErrorAfterSuccessfulOperation()
+            scheduleBreakExpiryCheck(end: activeBreakEnd)
+            objectWillChange.send()
+        } catch {
+            if routeConfirmed {
+                // The OS re-lock route exists; keep the break and let the
+                // adapter converge. Never clear here without that route.
+                try? store.transaction { document in
+                    document.record(RuntimeDiagnostic(operation: .policyClearFailed, observedAt: currentDate(), detail: "Break policy suspension failed: \(error.localizedDescription)"), succeeded: false)
+                }
+            } else if let breakID {
+                // Roll back: the policy was never cleared for this break.
+                try? store.withTransaction { context in
+                    RuntimeBreakDecision.rollBack(&context.document, breakID: breakID)
+                    if RuntimeBreakDecision.openBreak(in: context.document) == nil,
+                       activityCenter.activities.contains(Self.breakActivityName) {
+                        activityCenter.stopMonitoring([Self.breakActivityName])
+                    }
+                    context.document.record(RuntimeDiagnostic(operation: .registrationFailed, observedAt: currentDate(), detail: "Break not started; re-lock route failed: \(error.localizedDescription)"), succeeded: false)
+                }
+            }
+            reconcileRuntime()
+            refreshDocument()
+            lastError = routeConfirmed
+                ? "Your break started, but Lockbox couldn’t finish saving it. It will still lock again automatically. \(error.localizedDescription)"
+                : "Break not started. Your lock is still on. \(error.localizedDescription)"
+        }
+    }
+
+    /// Ends the break early: re-apply the frozen policy, then stop the route.
+    func resumeFromBreak() {
+        if isDesignFixture {
+            RuntimeBreakDecision.end(&document, reason: .resumed, at: currentDate())
+            objectWillChange.send()
+            return
+        }
+        guard let store else { lastError = storageError ?? RuntimeValidationError.appGroupUnavailable.localizedDescription; return }
+        do {
+            try store.withTransaction { context in
+                let now = currentDate()
+                guard let open = RuntimeBreakDecision.openBreak(in: context.document), open.routeConfirmed else {
+                    throw RuntimeValidationError.invalidConfiguration("You're not on a break.")
+                }
+                RuntimeBreakDecision.end(&context.document, reason: .resumed, at: now)
+                let intent = RuntimeCallbackDecision.preparePolicyReconciliation(&context.document, at: now)
+                context.document.record(RuntimeDiagnostic(operation: intent == .clear ? .policyClearAttempted : .policyApplyAttempted, observedAt: now, detail: "Owner resumed from break; intent persisted before re-applying policy."))
+                try context.commit()
+                try applyEffectivePolicy(context.document, at: now)
+                context.document.policyIntent = nil
+                if RuntimeBreakDecision.openBreak(in: context.document) == nil,
+                   activityCenter.activities.contains(Self.breakActivityName) {
+                    activityCenter.stopMonitoring([Self.breakActivityName])
+                }
+                context.document.record(RuntimeDiagnostic(operation: intent == .clear ? .policyCleared : .policyApplied, observedAt: currentDate(), detail: "Resumed from break; frozen lock policy re-applied and break route stopped."), succeeded: true)
+                try context.commit()
+            }
+            refreshDocument(); clearLastErrorAfterSuccessfulOperation()
+            scheduleBreakExpiryCheck(end: nil)
+            objectWillChange.send()
+        } catch {
+            reconcileRuntime()
+            refreshDocument(); lastError = error.localizedDescription
+        }
+    }
+
+    /// Simulator design fixture only: the break exists in memory so the UI can
+    /// be walked through. No store, DeviceActivity or Managed Settings access.
+    private func startDesignFixtureBreak(minutes: Int) {
+        do {
+            let record = try RuntimeBreakDecision.begin(&document, minutes: minutes, at: currentDate())
+            try RuntimeBreakDecision.confirmRoute(&document, breakID: record.id)
+            clearLastErrorAfterSuccessfulOperation()
+        } catch {
+            lastError = "Break not started. Your lock is still on. \(error.localizedDescription)"
+        }
+        objectWillChange.send()
+    }
+
+    /// Runs before every runtime reconciliation: closes a break that reached
+    /// its end, lost its lock, or lost its OS route, and retires a break route
+    /// no break owns. Session expiry and the policy write stay in
+    /// reconcileRuntime so its clear/apply decision still observes them.
+    fileprivate func reconcileBreakRoute(store: SharedRuntimeStore, at date: Date) {
+        let routeExists = activityCenter.activities.contains(Self.breakActivityName)
+        guard let snapshot = try? store.read() else { return }
+        guard routeExists || RuntimeBreakDecision.openBreak(in: snapshot) != nil else {
+            scheduleBreakExpiryCheck(end: nil)
+            return
+        }
+        let registered = activityCenter.schedule(for: Self.breakActivityName)
+        let activeEnd: Date? = try? store.withTransaction { context in
+            var changed = false
+            let before = RuntimeBreakDecision.openBreak(in: context.document)
+            if RuntimeBreakDecision.normalize(&context.document, at: date) {
+                changed = true
+                if let before, let closed = context.document.breaks.last(where: { $0.id == before.id }), !closed.isOpen {
+                    context.document.record(RuntimeDiagnostic(operation: .callbackReceived, observedAt: date, detail: "Break closed by app reconciliation (\(closed.endReason?.rawValue ?? "unknown")); enforcement follows the current lock."), succeeded: true)
+                } else if let before, !before.routeConfirmed {
+                    context.document.record(RuntimeDiagnostic(operation: .callbackReceived, observedAt: date, detail: "Interrupted break start rolled back; policy was never suspended for it."), succeeded: true)
+                }
+            }
+            if let open = RuntimeBreakDecision.activeBreak(in: context.document, at: date) {
+                let bounds = RuntimeBreakDecision.routeBounds(for: open.plannedEnd)
+                let routeMatches = routeExists && registered.map {
+                    RuntimeScheduleDecision.manualRegistrationMatchesExact(
+                        start: bounds.start,
+                        end: bounds.end,
+                        intervalStart: $0.intervalStart,
+                        intervalEnd: $0.intervalEnd,
+                        repeats: $0.repeats,
+                        calendar: Calendar.current,
+                        tolerance: RuntimeManualLockDecision.registrationClockTolerance
+                    )
+                } == true
+                if !routeMatches {
+                    // Never stay unlocked without an OS re-lock route.
+                    RuntimeBreakDecision.end(&context.document, reason: .routeLost, at: date)
+                    context.document.record(RuntimeDiagnostic(operation: .registrationFailed, observedAt: date, detail: "Break re-lock route was missing or mismatched; break ended and enforcement resumes now."), succeeded: false)
+                    changed = true
+                }
+            }
+            if changed {
+                context.document.policyIntent = RuntimeCallbackDecision.desiredPolicyIntent(context.document, at: date)
+                try context.commit()
+            }
+            if routeExists, RuntimeBreakDecision.openBreak(in: context.document) == nil {
+                activityCenter.stopMonitoring([Self.breakActivityName])
+            }
+            return RuntimeBreakDecision.activeBreak(in: context.document, at: date)?.plannedEnd
+        }
+        scheduleBreakExpiryCheck(end: activeEnd)
+    }
+
+    /// Stop the break route after a release, unless a break still owns it.
+    fileprivate func stopBreakRouteIfUnowned(store: SharedRuntimeStore) {
+        guard activityCenter.activities.contains(Self.breakActivityName) else {
+            scheduleBreakExpiryCheck(end: nil)
+            return
+        }
+        try? store.withTransaction { context in
+            guard RuntimeBreakDecision.openBreak(in: context.document) == nil else { return }
+            activityCenter.stopMonitoring([Self.breakActivityName])
+        }
+        scheduleBreakExpiryCheck(end: nil)
+    }
+
+    /// While the app process is alive, reconcile at the planned end so the UI
+    /// and policy re-lock without waiting for the monitor callback.
+    private func scheduleBreakExpiryCheck(end: Date?) {
+        breakExpiryTask?.cancel()
+        breakExpiryTask = nil
+        guard let end else { return }
+        let delay = max(0, end.timeIntervalSince(currentDate())) + 0.5
+        breakExpiryTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            guard !Task.isCancelled, let self else { return }
+            self.reconcileRuntime()
+            self.objectWillChange.send()
+        }
     }
 }
 
