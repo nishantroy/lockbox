@@ -58,6 +58,17 @@ final class BreakRuntimeTests: XCTestCase {
         try document.validate()
     }
 
+    func testClockSetBackBeforeBreakStartEndsSuspension() throws {
+        var (document, _) = lockedDocument()
+        _ = try startConfirmedBreak(&document, minutes: 10, at: t0)
+        // Small corrections inside the tolerance keep the break.
+        XCTAssertTrue(RuntimeBreakDecision.suspendsEnforcement(document, at: t0.addingTimeInterval(-60)))
+        // Setting the clock back five minutes (the lock is still current)
+        // must not stretch the break: enforcement resumes.
+        XCTAssertFalse(RuntimeBreakDecision.suspendsEnforcement(document, at: t0.addingTimeInterval(-300)))
+        XCTAssertFalse(RuntimeCallbackDecision.currentAggregate(document, at: t0.addingTimeInterval(-300)).isEmpty)
+    }
+
     func testUnconfirmedBreakNeverSuspends() throws {
         var (document, _) = lockedDocument()
         let record = try RuntimeBreakDecision.begin(&document, minutes: 5, at: t0)

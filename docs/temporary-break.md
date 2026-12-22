@@ -138,3 +138,13 @@ The feature was written against build 15 and ported onto build 28 (redesign, com
 - **Design fixture.** `-LockboxDesignFixture onBreak` shows a focus lock with a 10-minute break 3 minutes in. In any fixture, **Take a break** and **Lock again now** change only the in-memory document.
 
 New host tests cover friend release during a break (active-set binding unchanged, break closed, policy cleared), friend release of one of two covered sessions, and natural end with a capped break.
+
+## Build 28 review follow-ups (2026-12-22)
+
+Independent read-only review of the build 28 port found no path that suspends enforcement without a verified OS re-lock route. Fixed after review:
+
+- **Clock set back:** `activeBreak` now also requires `date >= startedAt - 120 s` (`RuntimeBreakPolicy.clockRollbackTolerance`), so setting the clock back cannot stretch a break; enforcement resumes instead. Test: `testClockSetBackBeforeBreakStartEndsSuspension`.
+- **App-side expiry order:** `reconcileBreakRoute` re-applies the policy before stopping the break route, matching `resumeFromBreak`. If the apply throws, the route stays registered and its end callback re-applies.
+- **Start error copy:** `routeConfirmed` is set only after the confirmation commit succeeds, so a failed save reports "Break not started".
+
+Still open (unchanged): a monitor `intervalDidEnd` that loses the 0.5 s store lock is dropped and the phone stays open until the next foreground or lock end; `startBreak`/`reconcileBreakRoute` call DeviceActivity APIs while holding the store lock, which makes that more likely; a failed policy re-apply after a break closes leaves apps open; time-zone changes; coordinator and monitor sequencing has no automated tests (the runtime tests cover the pure decision and lifecycle functions only). Device QA below is still required.

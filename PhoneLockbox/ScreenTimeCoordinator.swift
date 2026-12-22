@@ -2438,9 +2438,11 @@ extension ScreenTimeCoordinator {
                     throw RuntimeValidationError.invalidConfiguration("The OS did not retain the break's automatic re-lock route.")
                 }
                 try RuntimeBreakDecision.confirmRoute(&context.document, breakID: record.id)
-                routeConfirmed = true
                 context.document.record(RuntimeDiagnostic(operation: .registrationSucceeded, observedAt: currentDate(), detail: "Break re-lock route retained by the OS; clearing this app's named policy until the planned end."), succeeded: true)
                 try context.commit()
+                // Only a committed confirmation counts: before it, a failure
+                // leaves the record unconfirmed and the lock on.
+                routeConfirmed = true
 
                 // 3. Only now suspend enforcement (the adapter clears).
                 try applyEffectivePolicy(context.document, at: now)
@@ -2571,6 +2573,9 @@ extension ScreenTimeCoordinator {
             if changed {
                 context.document.policyIntent = RuntimeCallbackDecision.desiredPolicyIntent(context.document, at: date)
                 try context.commit()
+                // Re-lock before giving up the OS route: if this apply throws,
+                // the route stays registered and its end callback re-applies.
+                try applyEffectivePolicy(context.document, at: date)
             }
             if routeExists, RuntimeBreakDecision.openBreak(in: context.document) == nil {
                 activityCenter.stopMonitoring([Self.breakActivityName])

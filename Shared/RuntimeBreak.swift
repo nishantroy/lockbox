@@ -4,6 +4,10 @@ import Foundation
 /// suspends this app's named Managed Settings for a short bounded interval
 /// without releasing, ending or extending any committed session.
 public enum RuntimeBreakPolicy {
+    /// How far before a break's start the clock may read (ordinary clock
+    /// corrections) before the break stops suspending enforcement.
+    public static let clockRollbackTolerance: TimeInterval = 120
+
     /// Owner-facing duration choices, in minutes.
     public static let durationChoicesMinutes: [Int] = [5, 10, 15]
     /// Breaks are counted against the current lock (its session IDs). A new
@@ -166,7 +170,10 @@ public enum RuntimeBreakDecision {
         guard date.timeIntervalSinceReferenceDate.isFinite,
               let open = openBreak(in: document),
               open.routeConfirmed,
-              date < open.plannedEnd else { return nil }
+              date < open.plannedEnd,
+              // A clock set back before the break started must not stretch
+              // it: treat the break as over and let enforcement resume.
+              date >= open.startedAt.addingTimeInterval(-RuntimeBreakPolicy.clockRollbackTolerance) else { return nil }
         let current = Set(RuntimeCallbackDecision.currentAggregate(document, at: date).map(\.id))
         guard !current.isEmpty, current.isSubset(of: open.sessionIDs) else { return nil }
         return open
