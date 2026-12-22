@@ -148,3 +148,7 @@ Independent read-only review of the build 28 port found no path that suspends en
 - **Start error copy:** `routeConfirmed` is set only after the confirmation commit succeeds, so a failed save reports "Break not started".
 
 Still open (unchanged): a monitor `intervalDidEnd` that loses the 0.5 s store lock is dropped and the phone stays open until the next foreground or lock end; `startBreak`/`reconcileBreakRoute` call DeviceActivity APIs while holding the store lock, which makes that more likely; a failed policy re-apply after a break closes leaves apps open; time-zone changes; coordinator and monitor sequencing has no automated tests (the runtime tests cover the pure decision and lifecycle functions only). Device QA below is still required.
+
+## Build 29 owner check (2026-12-22)
+
+Build 29 (`8742353`) was installed on the owner's iPhone 15 Pro over Wi‑Fi with `devicectl`. The owner reviewed it on the device and approved it ("looks good"). The owner did not report results for each item of the break checklist, so the timing items (re-lock with Lockbox closed, the break capped at lock end, the break surviving a force-quit) are not recorded as passed. Claude work in this slice ran on Claude Opus 5.5 (builder and independent reviewer), not Luna/Terra or the Sonnet/Opus split in `AGENTS.md`.
