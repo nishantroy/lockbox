@@ -91,7 +91,7 @@ struct SettingsView: View {
                     } message: {
                         Text("Stops Lockbox monitoring, removes the restrictions Lockbox set and clears Lockbox's saved lock and setup on this phone. Use it only if Lockbox is stuck.")
                     }
-                    Text("Ends every Lockbox restriction on this phone right away. Use it only if Lockbox is stuck.")
+                    Text("Ends every Lockbox restriction on this phone right away and clears your setup. Use it only if Lockbox is stuck.")
                         .font(.footnote)
                         .foregroundStyle(LockboxTheme.secondary)
                 }
