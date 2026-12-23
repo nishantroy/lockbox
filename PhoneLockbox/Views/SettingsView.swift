@@ -75,23 +75,31 @@ struct SettingsView: View {
                     .accessibilityHint("Opens a local checklist. It does not change restrictions or test emergency services.")
 
                     Divider().overlay(LockboxTheme.border)
-                    Button("Emergency reset", role: .destructive) {
+                    Button(role: .destructive) {
                         showingEmergencyReset = true
+                    } label: {
+                        Text("Emergency reset")
+                            .font(.body)
+                            .foregroundStyle(LockboxTheme.destructive)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(LockboxActionButtonStyle(emphasis: .destructive))
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Asks to confirm. Ends any lock and erases your bedtime and blocked apps.")
+                    .accessibilityIdentifier("settings.emergencyReset")
                     .confirmationDialog(
-                        "Reset Phone Lockbox state?",
+                        "Reset Lockbox on this phone?",
                         isPresented: $showingEmergencyReset,
                         titleVisibility: .visible
                     ) {
-                        Button("Emergency reset", role: .destructive) {
+                        Button("Reset Lockbox", role: .destructive) {
                             coordinator.emergencyReset()
                         }
                         Button("Cancel", role: .cancel) {}
                     } message: {
-                        Text("Stops Lockbox monitoring, removes the restrictions Lockbox set and clears Lockbox's saved lock and setup on this phone. Use it only if Lockbox is stuck.")
+                        Text("This ends any lock right away and erases your bedtime and blocked apps on this phone. You’ll need to set them up again.")
                     }
-                    Text("Ends every Lockbox restriction on this phone right away and clears your setup. Use it only if Lockbox is stuck.")
+                    Text("Only for when Lockbox is stuck. To end a lock early, use Recovery.")
                         .font(.footnote)
                         .foregroundStyle(LockboxTheme.secondary)
                 }

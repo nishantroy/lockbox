@@ -43,6 +43,19 @@ Each phase is one TestFlight build that the owner tests on device before the nex
 
 **Progress (items 1 only; builder: Claude Sonnet).** The Developer row, `DeveloperSettingsView` and `DeveloperToolsSection` in `SettingsView.swift` are now `#if DEBUG`, so Release/TestFlight builds have no design gallery, friend-approval toggle, relay editor, anchor reset, prototype test, Developer unlock or diagnostics. Coordinator logic is untouched. "Emergency reset" (same confirmation and `coordinator.emergencyReset()` call) moved into the Settings Safety card; it stops monitoring, clears Lockbox's named Managed Settings and its saved lock/setup. The "shown in your weekly summary" line waits for Phase 2. The friend-approval gate is unchanged (off and not toggleable in Release). Validation: `swift test` passes (74 XCTest, 0 failures); compile-only `xcodebuild build` succeeds for Debug and Release (iOS Simulator SDK); no simulator or UI tests run. Items 2 and 3 are not done.
 
+**Phase 0 review (2026-12-22).** Code and UX reviews were run by separate Claude Opus agents that didn't write the code. Fixed:
+
+- Release builds now clear and ignore the relay URL and friend-release gate saved by earlier builds' Developer page.
+- Emergency reset is a plain red row instead of a filled button.
+- The copy points to Recovery for ending a lock early. The dialog title and message are plain language.
+- Accessibility hint and identifier added.
+
+Known limitations in Release until Phase 1/2:
+
+- Emergency reset is an instant bypass that isn't reported anywhere until the Phase 2 digest. The footnote must mention the summary when that ships.
+- "Reset relay anchors" and "Discard pending friend release" have no Release UI. A relay rollback, or a stuck pending release, needs Emergency reset or a reinstall.
+- Diagnostics aren't visible in TestFlight builds.
+
 ### Phase 1: make approvals real
 
 1. **Turn friend release on in Release builds.** Remove the Developer toggle and the "prototype" badge. The owner still confirms with "End lock now", and the approval only ever ends that exact lock. Copy goes through the UX gate.

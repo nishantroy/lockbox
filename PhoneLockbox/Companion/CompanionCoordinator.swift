@@ -351,9 +351,19 @@ final class CompanionCoordinator: ObservableObject {
         self.anchorStore = resolvedDefaults.map { UserDefaultsRollbackAnchorStore(defaults: $0) }
         self.makeSession = makeSession
         if let resolvedDefaults {
+            #if DEBUG
             let stored = resolvedDefaults.string(forKey: Self.relayBaseURLDefaultsKey)
             self.relayBaseURLString = (stored == nil || stored == Self.legacyLocalRelayBaseURLString) ? Self.defaultRelayBaseURLString : stored!
             self.friendApprovalCanEndLocksEnabled = resolvedDefaults.object(forKey: Self.friendApprovalGateDefaultsKey) as? Bool ?? false
+            #else
+            // Release builds have no Developer page, so values an earlier build
+            // saved there (a local relay URL, the friend-release gate) must not
+            // apply silently with no way to change them.
+            resolvedDefaults.removeObject(forKey: Self.relayBaseURLDefaultsKey)
+            resolvedDefaults.removeObject(forKey: Self.friendApprovalGateDefaultsKey)
+            self.relayBaseURLString = Self.defaultRelayBaseURLString
+            self.friendApprovalCanEndLocksEnabled = false
+            #endif
             self.lastError = nil
             self.notificationCardSnoozedUntil = NotificationCard.snoozedUntil(in: resolvedDefaults)
         } else {

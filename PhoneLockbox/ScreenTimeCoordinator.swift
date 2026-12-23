@@ -1744,7 +1744,7 @@ final class ScreenTimeCoordinator: ObservableObject {
         } catch { refreshDocument(); lastError = error.localizedDescription; return .failed }
     }
 
-    /// Ultimate developer cleanup. Unlike normal recovery it intentionally
+    /// User-facing Emergency reset (Settings > Safety). Unlike normal recovery it intentionally
     /// resets all of this app's durable runtime state after stopping monitoring.
     func emergencyReset() {
         activityCenter.stopMonitoring([Self.activityName, Self.manualActivityName, Self.breakActivityName])
