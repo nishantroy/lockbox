@@ -41,6 +41,8 @@ Each phase is one TestFlight build that the owner tests on device before the nex
 2. **Verify the push environment.** Install from TestFlight, pair with a second device, and check that a request push arrives. If it doesn't, set the entitlement per configuration.
 3. **Ship the leftover build 29 QA items** (break timing on device) with this build.
 
+**Progress (items 1 only; builder: Claude Sonnet).** The Developer row, `DeveloperSettingsView` and `DeveloperToolsSection` in `SettingsView.swift` are now `#if DEBUG`, so Release/TestFlight builds have no design gallery, friend-approval toggle, relay editor, anchor reset, prototype test, Developer unlock or diagnostics. Coordinator logic is untouched. "Emergency reset" (same confirmation and `coordinator.emergencyReset()` call) moved into the Settings Safety card; it stops monitoring, clears Lockbox's named Managed Settings and its saved lock/setup. The "shown in your weekly summary" line waits for Phase 2. The friend-approval gate is unchanged (off and not toggleable in Release). Validation: `swift test` passes (74 XCTest, 0 failures); compile-only `xcodebuild build` succeeds for Debug and Release (iOS Simulator SDK); no simulator or UI tests run. Items 2 and 3 are not done.
+
 ### Phase 1: make approvals real
 
 1. **Turn friend release on in Release builds.** Remove the Developer toggle and the "prototype" badge. The owner still confirms with "End lock now", and the approval only ever ends that exact lock. Copy goes through the UX gate.

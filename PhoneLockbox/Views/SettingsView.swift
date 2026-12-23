@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var coordinator: ScreenTimeCoordinator
     @ObservedObject var companion: CompanionCoordinator
+    @State private var showingEmergencyReset = false
 
     private var bedtimeValue: String {
         guard coordinator.recurringEnabledIntent else { return "Off" }
@@ -72,6 +73,27 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("Opens a local checklist. It does not change restrictions or test emergency services.")
+
+                    Divider().overlay(LockboxTheme.border)
+                    Button("Emergency reset", role: .destructive) {
+                        showingEmergencyReset = true
+                    }
+                    .buttonStyle(LockboxActionButtonStyle(emphasis: .destructive))
+                    .confirmationDialog(
+                        "Reset Phone Lockbox state?",
+                        isPresented: $showingEmergencyReset,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Emergency reset", role: .destructive) {
+                            coordinator.emergencyReset()
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Stops Lockbox monitoring, removes the restrictions Lockbox set and clears Lockbox's saved lock and setup on this phone. Use it only if Lockbox is stuck.")
+                    }
+                    Text("Ends every Lockbox restriction on this phone right away. Use it only if Lockbox is stuck.")
+                        .font(.footnote)
+                        .foregroundStyle(LockboxTheme.secondary)
                 }
             }
 
@@ -101,6 +123,7 @@ struct SettingsView: View {
                 }
             }
 
+#if DEBUG
             LockboxRowGroup {
                 NavigationLink {
                     DeveloperSettingsView(coordinator: coordinator, companion: companion)
@@ -110,6 +133,7 @@ struct SettingsView: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("settings.developerRow")
             }
+#endif
         }
         .lockboxScreen()
     }
@@ -212,6 +236,7 @@ private enum NotificationAccessPresentation {
     }
 }
 
+#if DEBUG
 /// Developer tools live on their own page so the everyday Settings list
 /// stays short.
 private struct DeveloperSettingsView: View {
@@ -231,7 +256,6 @@ private struct DeveloperToolsSection: View {
     @ObservedObject var coordinator: ScreenTimeCoordinator
     @ObservedObject var companion: CompanionCoordinator
     @State private var showingDeveloperUnlock = false
-    @State private var showingEmergencyReset = false
     @State private var showingDesignGallery = false
     @State private var relayURLDraft = ""
     @State private var showingResetAnchorsConfirmation = false
@@ -413,22 +437,6 @@ private struct DeveloperToolsSection: View {
                 } message: {
                     Text("Developer-only escape hatch. This releases current Phone Lockbox sessions immediately and does not prove that other owners or system restrictions are cleared.")
                 }
-                Button("Emergency reset shared state", role: .destructive) {
-                    showingEmergencyReset = true
-                }
-                .buttonStyle(LockboxActionButtonStyle(emphasis: .destructive))
-                .confirmationDialog(
-                    "Reset Phone Lockbox state?",
-                    isPresented: $showingEmergencyReset,
-                    titleVisibility: .visible
-                ) {
-                    Button("Emergency reset", role: .destructive) {
-                        coordinator.emergencyReset()
-                    }
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text("Stops Phone Lockbox monitoring and clears this app's named Managed Settings and shared state. Use only when ordinary cleanup is unavailable.")
-                }
                 Text("Use these controls only for development cleanup. Manual cleanup is not proof of automatic release.")
                     .font(.footnote)
                     .foregroundStyle(LockboxTheme.secondary)
@@ -456,6 +464,7 @@ private struct DeveloperToolsSection: View {
         companion.relayBaseURLString = trimmed
     }
 }
+#endif
 
 #if canImport(CompanionKit)
 /// The one name trusted people see on invites and requests.
