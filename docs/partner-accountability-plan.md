@@ -1,6 +1,6 @@
 # Partner accountability plan
 
-Status: **draft for owner approval** (2026-12-22). Replaces the build-15-era plan on the `design-pass-on-build15` branch. Builds on `docs/accountability-design.md`, which still governs privacy and consent. Read with `docs/r5-pairing-v3-plan.md`, `docs/r5-apns-plan.md` and `docs/companion-security.md`.
+Status: **approved by owner 2026-12-22** (decisions below). Replaces the build-15-era plan on the `design-pass-on-build15` branch. Builds on `docs/accountability-design.md`, which still governs privacy and consent. Read with `docs/r5-pairing-v3-plan.md`, `docs/r5-apns-plan.md` and `docs/companion-security.md`.
 
 ## Goal
 
@@ -84,13 +84,13 @@ In-app:
 - **First-run path for a partner.** Someone who opens Lockbox only to be a partner skips Screen Time setup and lands on "Open your invite link". `layout-v1-contract.md` already says companion-only use must not prompt for Screen Time.
 - Pairing happens in person with the invite link (1-hour expiry, single use).
 
-## Owner decisions needed
+## Owner decisions (2026-12-22)
 
-1. **Developer tools in TestFlight.** Hide the whole Developer page in Release builds, and move Emergency reset to Safety, where it shows in the digest? *(Recommended.)*
-2. **Digest cadence.** Weekly (the accountability design's default) or daily? *(Recommend weekly, with "since last summary" shown on demand in her view.)*
-3. **Digest detail.** Counts only, or counts plus the time of each early end and break? *(Recommend counts plus times for early ends only. Breaks as count and total minutes.)*
-4. **Order.** Ship the digest (Phase 2) before encryption (Phase 3), or together? *(Recommend together, so names and summaries never sit readable on the relay.)*
-5. **Request reason.** Should the owner be able to add a short note to a request ("work call")? It's not in the accountability design, which bans sharing reasons, so the default is no.
+1. **Developer tools:** hidden in Release (TestFlight) builds. Emergency reset moves to Safety and is reported in the digest.
+2. **Digest cadence:** weekly. Her view also shows "since last summary" on demand.
+3. **Digest detail:** counts, plus the time of each early end (recovery, partner approval, emergency reset). Breaks are shown as a count and total minutes.
+4. **Order:** Phases 2 and 3 ship together. A digest never exists in readable form on the relay.
+5. **Request reason:** none (default; matches `accountability-design.md`).
 
 ## Delivery and gates
 
