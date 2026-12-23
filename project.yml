@@ -42,6 +42,9 @@ targets:
     info:
       path: PhoneLockbox/Info.plist
       properties:
+        # Only Apple-provided encryption (HTTPS, CryptoKit signatures), which is exempt.
+        # Revisit if the app adds end-to-end encryption of user data.
+        ITSAppUsesNonExemptEncryption: false
         CFBundleURLTypes:
           - CFBundleTypeRole: Viewer
             CFBundleURLName: com.phone-lockbox.app.quick-actions
